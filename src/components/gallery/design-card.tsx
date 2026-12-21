@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n/provider";
+
 import { useState } from "react";
 import Link from "next/link";
 import type { Design } from "@/types";
@@ -11,6 +13,7 @@ interface DesignCardProps {
 }
 
 export function DesignCard({ design }: DesignCardProps) {
+  const { t } = useTranslation();
   const [saved, setSaved] = useState(false);
 
   return (
@@ -26,32 +29,32 @@ export function DesignCard({ design }: DesignCardProps) {
       <div className="p-4">
         <div className="flex items-start gap-3">
           <Link href={`/gallery/${design.id}`} className="min-w-0 flex-1">
-            <h2 className="text-lg font-medium text-foreground">{design.title}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{design.style} · {design.author}</p>
+            <h2 className="text-lg font-medium text-foreground">{t(design.title)}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{t(design.style)} · {design.author}</p>
           </Link>
           <button
             type="button"
             onClick={() => setSaved((value) => !value)}
             className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md border transition-colors ${saved ? "border-brand bg-brand text-white" : "border-border bg-background text-muted-foreground hover:text-foreground"}`}
-            aria-label={saved ? "取消收藏" : "收藏设计"}
+            aria-label={saved ? t("取消收藏") : t("收藏设计")}
           >
             <Heart className="h-4 w-4" />
           </button>
         </div>
 
         <div className="mt-4 flex items-center justify-between gap-3 text-sm">
-          <span className="text-muted-foreground">{design.models.length} 个模型</span>
-          <span className="font-medium text-foreground">参考 ¥{design.priceMin}–{design.priceMax}</span>
+          <span className="text-muted-foreground">{t("{count} 个模型", { count: design.models.length })}</span>
+          <span className="font-medium text-foreground">{t("参考 ¥")}{design.priceMin}–{design.priceMax}</span>
         </div>
 
         <div className="mt-3 flex items-center justify-between gap-3">
           <div className="flex min-w-0 flex-wrap gap-1">
             {design.materials.slice(0, 2).map((material) => (
-              <span key={material} className="rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground">{material}</span>
+              <span key={material} className="rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground">{t(material)}</span>
             ))}
           </div>
           <Link href={`/gallery/${design.id}`} className="inline-flex items-center gap-1 text-sm text-brand">
-            详情
+            {t("详情")}
             <ArrowUpRight className="h-4 w-4" />
           </Link>
         </div>

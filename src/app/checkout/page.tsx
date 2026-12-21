@@ -1,5 +1,7 @@
 "use client"
 
+import { useTranslation } from "@/lib/i18n/provider";
+
 import { FormEvent, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -41,6 +43,7 @@ function findMembershipPlan(planId: string | null) {
 }
 
 export default function CheckoutPage() {
+  const { t } = useTranslation();
   const router = useRouter()
   const [draft, setDraft] = useState<CheckoutDraft | null>(null)
   const [ready, setReady] = useState(false)
@@ -139,19 +142,19 @@ export default function CheckoutPage() {
         <main className="mx-auto max-w-3xl px-4 py-24 md:px-8">
           <Link href="/editor" className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
             <ArrowLeft className="h-4 w-4" />
-            返回编辑器
+            {t("返回编辑器")}
           </Link>
           <section className="mt-8 rounded-lg border bg-card p-8">
-            <h1 className="text-2xl font-heading font-medium text-foreground">还没有可结算的内容</h1>
+            <h1 className="text-2xl font-heading font-medium text-foreground">{t("还没有可结算的内容")}</h1>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              购买会员可以从会员方案页进入；模型打印订单需要先在 3D 编辑器里添加模型。
+              {t("购买会员可以从会员方案页进入；模型打印订单需要先在 3D 编辑器里添加模型。")}
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Button asChild>
-                <Link href="/editor">去编辑器</Link>
+                <Link href="/editor">{t("去编辑器")}</Link>
               </Button>
               <Button asChild variant="outline">
-                <Link href="/membership">查看会员方案</Link>
+                <Link href="/membership">{t("查看会员方案")}</Link>
               </Button>
             </div>
           </section>
@@ -167,7 +170,7 @@ export default function CheckoutPage() {
       <main className="mx-auto max-w-7xl px-4 pb-20 pt-24 md:px-8">
         <Link href={checkoutKind === "membership" ? "/membership" : "/editor"} className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" />
-          {checkoutKind === "membership" ? "返回会员方案" : "返回编辑器"}
+          {checkoutKind === "membership" ? t("返回会员方案") : t("返回编辑器")}
         </Link>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
@@ -177,38 +180,38 @@ export default function CheckoutPage() {
                 <PackageCheck className="h-5 w-5 text-brand" />
                 <div>
                   <h1 className="text-2xl font-heading font-medium text-foreground">
-                    {checkoutKind === "membership" ? "确认会员付款" : "确认打印订单"}
+                    {checkoutKind === "membership" ? t("确认会员付款") : t("确认打印订单")}
                   </h1>
                   <p className="text-sm text-muted-foreground">
-                    {checkoutKind === "membership" ? "会员服务不需要收货地址，只需确认联系方式与支付方式。" : "核对收货信息、配送方式和支付方式。"}
+                    {checkoutKind === "membership" ? t("会员服务不需要收货地址，只需确认联系方式与支付方式。") : t("核对收货信息、配送方式和支付方式。")}
                   </p>
                 </div>
               </div>
 
               <div className="grid gap-4 md:grid-cols-2">
                 <label className="space-y-2">
-                  <span className="text-sm font-medium text-foreground">联系人</span>
-                  <Input required value={customer.name} onChange={(event) => setCustomer((current) => ({ ...current, name: event.target.value }))} placeholder="姓名" />
+                  <span className="text-sm font-medium text-foreground">{t("联系人")}</span>
+                  <Input required value={customer.name} onChange={(event) => setCustomer((current) => ({ ...current, name: event.target.value }))} placeholder={t("姓名")} />
                 </label>
                 <label className="space-y-2">
-                  <span className="text-sm font-medium text-foreground">手机号</span>
-                  <Input required value={customer.phone} onChange={(event) => setCustomer((current) => ({ ...current, phone: event.target.value }))} placeholder="用于订单确认" />
+                  <span className="text-sm font-medium text-foreground">{t("手机号")}</span>
+                  <Input required value={customer.phone} onChange={(event) => setCustomer((current) => ({ ...current, phone: event.target.value }))} placeholder={t("用于订单确认")} />
                 </label>
               </div>
 
               {requiresAddress && (
                 <>
                   <label className="mt-4 block space-y-2">
-                    <span className="text-sm font-medium text-foreground">收货地址</span>
-                    <Input required value={customer.address} onChange={(event) => setCustomer((current) => ({ ...current, address: event.target.value }))} placeholder="省市区、详细地址" />
+                    <span className="text-sm font-medium text-foreground">{t("收货地址")}</span>
+                    <Input required value={customer.address} onChange={(event) => setCustomer((current) => ({ ...current, address: event.target.value }))} placeholder={t("省市区、详细地址")} />
                   </label>
 
                   <label className="mt-4 block space-y-2">
-                    <span className="text-sm font-medium text-foreground">备注</span>
+                    <span className="text-sm font-medium text-foreground">{t("备注")}</span>
                     <textarea
                       value={customer.note}
                       onChange={(event) => setCustomer((current) => ({ ...current, note: event.target.value }))}
-                      placeholder="对尺寸、颜色或打印效果的补充说明"
+                      placeholder={t("对尺寸、颜色或打印效果的补充说明")}
                       className="min-h-24 w-full rounded-lg border border-input bg-background px-4 py-3 text-sm outline-none transition-all focus-visible:ring-2 focus-visible:ring-ring"
                     />
                   </label>
@@ -220,20 +223,20 @@ export default function CheckoutPage() {
               <section className="rounded-lg border bg-card p-6">
                 <div className="mb-4 flex items-center gap-3">
                   <Sparkles className="h-5 w-5 text-brand" />
-                  <h2 className="text-xl font-heading font-medium text-foreground">会员方案</h2>
+                  <h2 className="text-xl font-heading font-medium text-foreground">{t("会员方案")}</h2>
                 </div>
                 <p className="mb-4 rounded-lg bg-brand/5 px-4 py-3 text-sm text-brand">
-                  升级会员可解锁 AI 方案生成、更多模型库和设计师服务；Basic 就是免费基础档。
+                  {t("升级会员可解锁 AI 方案生成、更多模型库和设计师服务；Basic 就是免费基础档。")}
                 </p>
                 <div className="grid gap-3 md:grid-cols-3">
                   {membershipPlans.map((plan) => (
                     <label key={plan.id} className={`relative cursor-pointer rounded-lg border p-4 transition-colors ${membershipPlanId === plan.id ? "border-brand bg-brand/5" : "border-border hover:border-brand/50"} ${plan.id === "studio" ? "shadow-sm shadow-brand/10" : ""}`}>
                       <input className="sr-only" type="radio" name="membership" checked={membershipPlanId === plan.id} onChange={() => setMembershipPlanId(plan.id)} />
-                      <span className={`mb-3 inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${plan.id === "studio" ? "bg-brand text-white" : "bg-muted text-muted-foreground"}`}>{plan.badge}</span>
+                      <span className={`mb-3 inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${plan.id === "studio" ? "bg-brand text-white" : "bg-muted text-muted-foreground"}`}>{t(plan.badge)}</span>
                       <span className="flex items-start justify-between gap-3">
                         <span>
-                          <span className="block font-medium text-foreground">{plan.name}</span>
-                          <span className="mt-1 block text-xs leading-5 text-muted-foreground">{plan.desc}</span>
+                          <span className="block font-medium text-foreground">{t(plan.name)}</span>
+                          <span className="mt-1 block text-xs leading-5 text-muted-foreground">{t(plan.desc)}</span>
                         </span>
                         <span className="shrink-0 text-sm font-semibold text-foreground">{plan.price ? `¥${plan.price}` : "¥0"}</span>
                       </span>
@@ -247,18 +250,18 @@ export default function CheckoutPage() {
               <section className="rounded-lg border bg-card p-6">
                 <div className="mb-4 flex items-center gap-3">
                   <Sparkles className="h-5 w-5 text-brand" />
-                  <h2 className="text-xl font-heading font-medium text-foreground">会员方案</h2>
+                  <h2 className="text-xl font-heading font-medium text-foreground">{t("会员方案")}</h2>
                 </div>
                 <p className="mb-4 rounded-lg bg-brand/5 px-4 py-3 text-sm text-brand">
-                  推荐 Studio 年付方案，适合需要 AI 辅助快速出方案的造景用户。
+                  {t("推荐 Studio 年付方案，适合需要 AI 辅助快速出方案的造景用户。")}
                 </p>
                 <div className="grid gap-3 md:grid-cols-3">
                   {membershipPlans.map((plan) => (
                     <label key={plan.id} className={`relative cursor-pointer rounded-lg border p-4 transition-colors ${membershipPlanId === plan.id ? "border-brand bg-brand/5" : "border-border hover:border-brand/50"} ${plan.id === "studio" ? "shadow-sm shadow-brand/10" : ""}`}>
                       <input className="sr-only" type="radio" name="membership" checked={membershipPlanId === plan.id} onChange={() => setMembershipPlanId(plan.id)} />
-                      <span className={`mb-3 inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${plan.id === "studio" ? "bg-brand text-white" : "bg-muted text-muted-foreground"}`}>{plan.badge}</span>
-                      <span className="block font-medium text-foreground">{plan.name}</span>
-                      <span className="mt-1 block text-xs leading-5 text-muted-foreground">{plan.desc}</span>
+                      <span className={`mb-3 inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${plan.id === "studio" ? "bg-brand text-white" : "bg-muted text-muted-foreground"}`}>{t(plan.badge)}</span>
+                      <span className="block font-medium text-foreground">{t(plan.name)}</span>
+                      <span className="mt-1 block text-xs leading-5 text-muted-foreground">{t(plan.desc)}</span>
                       <span className="mt-3 block text-lg font-semibold text-foreground">{plan.price ? `¥${plan.price}` : "¥0"}</span>
                     </label>
                   ))}
@@ -269,13 +272,13 @@ export default function CheckoutPage() {
             <section className="rounded-lg border bg-card p-6">
               <div className="mb-4 flex items-center gap-3">
                 <CreditCard className="h-5 w-5 text-brand" />
-                <h2 className="text-xl font-heading font-medium text-foreground">支付方式</h2>
+                <h2 className="text-xl font-heading font-medium text-foreground">{t("支付方式")}</h2>
               </div>
               <div className="grid gap-3 md:grid-cols-3">
                 {paymentOptions.map((option) => (
                   <label key={option.id} className={`cursor-pointer rounded-lg border p-4 text-sm font-medium transition-colors ${paymentMethod === option.id ? "border-brand bg-brand/5 text-brand" : "border-border text-foreground hover:border-brand/50"}`}>
                     <input className="sr-only" type="radio" name="payment" checked={paymentMethod === option.id} onChange={() => setPaymentMethod(option.id)} />
-                    {option.name}
+                    {t(option.name)}
                   </label>
                 ))}
               </div>
@@ -284,22 +287,22 @@ export default function CheckoutPage() {
 
           <aside className="h-fit rounded-lg border bg-card p-6 lg:sticky lg:top-24">
             <div className="mb-5 flex items-center justify-between">
-              <h2 className="text-xl font-heading font-medium text-foreground">订单清单</h2>
+              <h2 className="text-xl font-heading font-medium text-foreground">{t("订单清单")}</h2>
               <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
-                {checkoutKind === "membership" ? "会员服务" : `${draft.items.length} 个模型`}
+                {checkoutKind === "membership" ? t("会员服务") : (draft.items.length === 1 ? t("1 个模型") : t("{count} 个模型", { count: draft.items.length }))}
               </span>
             </div>
 
             {draft.tankSize && (
               <div className="mb-4 rounded-lg bg-muted/60 px-4 py-3 text-sm text-muted-foreground">
-                鱼缸尺寸：{draft.tankSize.length} × {draft.tankSize.width} × {draft.tankSize.height} cm
+                {t("鱼缸尺寸：")}{draft.tankSize.length} × {draft.tankSize.width} × {draft.tankSize.height} cm
               </div>
             )}
 
             {checkoutKind === "membership" ? (
               <div className="rounded-lg border border-border/70 p-3">
-                <p className="font-medium text-foreground">{selectedMembership.name}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{selectedMembership.billing || "免费方案"}</p>
+                <p className="font-medium text-foreground">{t(selectedMembership.name)}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{t(selectedMembership.billing || "免费方案")}</p>
               </div>
             ) : (
               <div className="max-h-80 space-y-3 overflow-y-auto pr-1">
@@ -307,8 +310,8 @@ export default function CheckoutPage() {
                   <div key={item.id} className="rounded-lg border border-border/70 p-3">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="font-medium text-foreground">{item.name}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">{item.material} · {item.color}</p>
+                        <p className="font-medium text-foreground">{t(item.name)}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">{t(item.material)} · {t(item.color)}</p>
                       </div>
                       <p className="font-semibold text-foreground">¥{item.price}</p>
                     </div>
@@ -320,27 +323,27 @@ export default function CheckoutPage() {
             <div className="mt-5 space-y-3 border-t border-border pt-4 text-sm">
               {checkoutKind === "editor" && (
                 <>
-                  <div className="flex justify-between text-muted-foreground"><span>模型小计</span><span>¥{subtotal}</span></div>
-                  <div className="flex justify-between text-muted-foreground"><span>打印处理</span><span>¥{productionFee}</span></div>
+                  <div className="flex justify-between text-muted-foreground"><span>{t("模型小计")}</span><span>¥{subtotal}</span></div>
+                  <div className="flex justify-between text-muted-foreground"><span>{t("打印处理")}</span><span>¥{productionFee}</span></div>
                 </>
               )}
-              <div className="flex justify-between text-muted-foreground"><span>会员方案</span><span>{membershipFee ? `¥${membershipFee}` : "免费"}</span></div>
-              <div className="flex justify-between border-t border-border pt-3 text-lg font-semibold text-foreground"><span>合计</span><span>¥{total}</span></div>
+              <div className="flex justify-between text-muted-foreground"><span>{t("会员方案")}</span><span>{membershipFee ? `¥${membershipFee}` : t("免费")}</span></div>
+              <div className="flex justify-between border-t border-border pt-3 text-lg font-semibold text-foreground"><span>{t("合计")}</span><span>¥{total}</span></div>
             </div>
 
             <Button type="submit" form="checkout-form" className="mt-5 w-full">
-              确认支付 ¥{total}
+              {t("确认支付 ¥")}{total}
             </Button>
             <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
               <ShieldCheck className="h-3.5 w-3.5" />
-              当前提交后进入订单确认，真实支付接口可在后续接入。
+              {t("当前提交后进入订单确认，真实支付接口可在后续接入。")}
             </p>
           </aside>
         </div>
 
         <div className="mt-6 flex items-center gap-2 rounded-lg border bg-card px-4 py-3 text-sm text-muted-foreground">
           <CheckCircle2 className="h-4 w-4 text-brand" />
-          {checkoutKind === "membership" ? "会员订单不会要求填写收货地址。" : "打印订单会保留模型、材质、颜色和鱼缸尺寸，便于后续确认生产。"}
+          {checkoutKind === "membership" ? t("会员订单不会要求填写收货地址。") : t("打印订单会保留模型、材质、颜色和鱼缸尺寸，便于后续确认生产。")}
         </div>
       </main>
       <Footer />

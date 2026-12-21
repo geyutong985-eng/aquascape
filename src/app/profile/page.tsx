@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n/provider";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Box, Heart, MapPin, Settings, Plus } from "@/components/icons";
@@ -16,22 +18,26 @@ const menuItems = [
   { label: "设置", href: "/profile/settings", icon: Settings, desc: "账户设置" },
 ];
 
-const EmptyState = ({ label, href }: { label: string; href: string }) => (
-  <Link
-    href={href}
-    className="group relative overflow-hidden bg-card rounded-xl border border-dashed p-8 hover:border-brand/50 transition-all duration-300"
-  >
-    <div className="absolute inset-0 bg-brand/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-    <div className="relative flex flex-col items-center justify-center gap-3">
-      <div className="w-12 h-12 rounded-full bg-brand/10 flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-        <Plus className="w-6 h-6 text-brand" />
+const EmptyState = ({ label, href }: { label: string; href: string }) => {
+  const { t } = useTranslation();
+  return (
+    <Link
+      href={href}
+      className="group relative overflow-hidden bg-card rounded-xl border border-dashed p-8 hover:border-brand/50 transition-all duration-300"
+    >
+      <div className="absolute inset-0 bg-brand/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+      <div className="relative flex flex-col items-center justify-center gap-3">
+        <div className="w-12 h-12 rounded-full bg-brand/10 flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
+          <Plus className="w-6 h-6 text-brand" />
+        </div>
+        <p className="text-muted-foreground group-hover:text-foreground transition-colors">{t("还没有{label}，点击创建", { label: t(label) })}</p>
       </div>
-      <p className="text-muted-foreground group-hover:text-foreground transition-colors">还没有{label}，点击创建</p>
-    </div>
-  </Link>
-);
+    </Link>
+  );
+};
 
 export default function ProfilePage() {
+  const { t } = useTranslation();
   const [user, setUser] = useState<{ email?: string; user_metadata?: { name?: string } } | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -62,16 +68,16 @@ export default function ProfilePage() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <p className="text-muted-foreground mb-4">请先登录</p>
+          <p className="text-muted-foreground mb-4">{t("请先登录")}</p>
           <Link href="/login" className="text-primary hover:underline">
-            前往登录
+            {t("前往登录")}
           </Link>
         </div>
       </div>
     );
   }
 
-  const userName = user.user_metadata?.name || user.email?.split("@")[0] || "用户";
+  const userName = user.user_metadata?.name || user.email?.split("@")[0] || t("用户");
 
   return (
     <div className="max-w-3xl">
@@ -80,21 +86,21 @@ export default function ProfilePage() {
         <Link href="/" className="p-2 hover:bg-accent rounded-md transition-colors">
           <ArrowLeft className="w-5 h-5" />
         </Link>
-        <h1 className="text-2xl font-medium text-foreground">个人中心</h1>
+        <h1 className="text-2xl font-medium text-foreground">{t("个人中心")}</h1>
       </div>
 
       <header className="mb-12">
         <h1 className="text-3xl font-heading font-semibold text-foreground mb-2">
-          欢迎回来，{userName}
+          {t("欢迎回来，{name}", { name: userName })}
         </h1>
         <p className="text-muted-foreground text-lg">
-          管理你的设计和订单
+          {t("管理你的设计和订单")}
         </p>
       </header>
 
       {/* Stats - 卡片大小变化 + 空状态 */}
       <section className="mb-12">
-        <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-4">概览</h2>
+        <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-4">{t("概览")}</h2>
         <div className="grid grid-cols-3 auto-rows-fr gap-4">
           {stats.map((stat, index) => {
             const Icon = stat.icon;
@@ -102,7 +108,7 @@ export default function ProfilePage() {
 
             if (isZero) {
               return (
-                <EmptyState key={stat.href} label={stat.label} href={stat.href} />
+                <EmptyState key={stat.href} label={t(stat.label)} href={stat.href} />
               );
             }
 
@@ -123,7 +129,7 @@ export default function ProfilePage() {
                   <Icon className={`w-5 h-5 ${stat.accent ? 'text-brand' : 'text-foreground'}`} />
                 </div>
                 <p className="text-2xl font-medium text-foreground">{stat.value}</p>
-                <p className="text-sm text-muted-foreground">{stat.label}</p>
+                <p className="text-sm text-muted-foreground">{t(stat.label)}</p>
               </Link>
             );
           })}
@@ -132,7 +138,7 @@ export default function ProfilePage() {
 
       {/* Menu */}
       <section className="mt-12">
-        <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-4">快捷操作</h2>
+        <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wide mb-4">{t("快捷操作")}</h2>
         <div className="space-y-3">
           {menuItems.map((item) => {
             const Icon = item.icon;
@@ -144,8 +150,8 @@ export default function ProfilePage() {
               >
                 <Icon className="w-5 h-5 text-muted-foreground" />
                 <div className="flex-1">
-                  <p className="text-foreground font-medium">{item.label}</p>
-                  <p className="text-sm text-muted-foreground">{item.desc}</p>
+                  <p className="text-foreground font-medium">{t(item.label)}</p>
+                  <p className="text-sm text-muted-foreground">{t(item.desc)}</p>
                 </div>
                 <ArrowRight className="w-4 h-4 text-muted-foreground" />
               </Link>

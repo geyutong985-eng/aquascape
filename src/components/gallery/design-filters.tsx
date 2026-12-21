@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n/provider";
+
 import type { Design } from "@/types";
 import { Button } from "@/components/ui/button";
 
@@ -48,6 +50,7 @@ const tankOptions = [
 ];
 
 export function DesignFilters({ designs, filters, onChange }: DesignFiltersProps) {
+  const { t } = useTranslation();
   const styles = Array.from(new Set(designs.map((design) => design.style)));
   const materials = Array.from(new Set(designs.flatMap((design) => design.materials)));
   const tags = Array.from(new Set(designs.flatMap((design) => design.models.flatMap((model) => model.tags))));
@@ -56,52 +59,52 @@ export function DesignFilters({ designs, filters, onChange }: DesignFiltersProps
   return (
     <aside className="space-y-7 rounded-lg border bg-card p-5 lg:sticky lg:top-24">
       <div className="flex items-center justify-between gap-3 border-b pb-4">
-        <p className="text-sm font-semibold text-foreground">筛选</p>
+        <p className="text-sm font-semibold text-foreground">{t("筛选")}</p>
         <Button variant="ghost" size="sm" onClick={() => onChange(defaultFilters)}>
-          重置
+          {t("重置")}
         </Button>
       </div>
 
-      <FilterGroup title="来源">
+      <FilterGroup title={t("来源")}>
         {sourceOptions.map((option) => (
           <FilterButton key={option.value} active={filters.source === option.value} onClick={() => setFilter("source", option.value)}>
-            {option.label}
+            {t(option.label)}
           </FilterButton>
         ))}
       </FilterGroup>
 
-      <FilterGroup title="风格">
-        <FilterButton active={filters.style === "all"} onClick={() => setFilter("style", "all")}>全部风格</FilterButton>
+      <FilterGroup title={t("风格")}>
+        <FilterButton active={filters.style === "all"} onClick={() => setFilter("style", "all")}>{t("全部风格")}</FilterButton>
         {styles.map((style) => (
-          <FilterButton key={style} active={filters.style === style} onClick={() => setFilter("style", style)}>{style}</FilterButton>
+          <FilterButton key={style} active={filters.style === style} onClick={() => setFilter("style", style)}>{t(style)}</FilterButton>
         ))}
       </FilterGroup>
 
-      <FilterGroup title="材质">
-        <FilterButton active={filters.material === "all"} onClick={() => setFilter("material", "all")}>全部材质</FilterButton>
+      <FilterGroup title={t("材质")}>
+        <FilterButton active={filters.material === "all"} onClick={() => setFilter("material", "all")}>{t("全部材质")}</FilterButton>
         {materials.map((material) => (
-          <FilterButton key={material} active={filters.material === material} onClick={() => setFilter("material", material)}>{material}</FilterButton>
+          <FilterButton key={material} active={filters.material === material} onClick={() => setFilter("material", material)}>{t(material)}</FilterButton>
         ))}
       </FilterGroup>
 
-      <FilterGroup title="鱼缸尺寸">
+      <FilterGroup title={t("鱼缸尺寸")}>
         {tankOptions.map((option) => (
           <FilterButton key={option.value} active={filters.tank === option.value} onClick={() => setFilter("tank", option.value)}>
-            {option.label}
+            {t(option.label)}
           </FilterButton>
         ))}
       </FilterGroup>
 
-      <FilterGroup title="功能">
-        <FilterButton active={filters.tag === "all"} onClick={() => setFilter("tag", "all")}>全部功能</FilterButton>
+      <FilterGroup title={t("功能")}>
+        <FilterButton active={filters.tag === "all"} onClick={() => setFilter("tag", "all")}>{t("全部功能")}</FilterButton>
         {tags.map((tag) => (
-          <FilterButton key={tag} active={filters.tag === tag} onClick={() => setFilter("tag", tag)}>{tag}</FilterButton>
+          <FilterButton key={tag} active={filters.tag === tag} onClick={() => setFilter("tag", tag)}>{t(tag)}</FilterButton>
         ))}
       </FilterGroup>
 
-      <FilterGroup title="参考价格">
+      <FilterGroup title={t("参考价格")}>
         {priceRanges.map((range) => (
-          <FilterButton key={range.value} active={filters.price === range.value} onClick={() => setFilter("price", range.value)}>{range.label}</FilterButton>
+          <FilterButton key={range.value} active={filters.price === range.value} onClick={() => setFilter("price", range.value)}>{t(range.label)}</FilterButton>
         ))}
       </FilterGroup>
     </aside>

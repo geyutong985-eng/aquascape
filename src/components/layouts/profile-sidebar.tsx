@@ -1,5 +1,8 @@
 "use client";
 
+import { LanguageSwitcher } from "@/components/layouts/language-switcher";
+import { useTranslation } from "@/lib/i18n/provider";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -18,6 +21,7 @@ const navItems = [
 ];
 
 export function ProfileSidebar() {
+  const { t } = useTranslation();
   const pathname = usePathname();
   const router = useRouter();
   const [user, setUser] = useState<{ email?: string; user_metadata?: { name?: string; avatar_url?: string; picture?: string } } | null>(null);
@@ -42,7 +46,7 @@ export function ProfileSidebar() {
     onSuccess?.();
   };
 
-  const userName = user?.user_metadata?.name || user?.email?.split("@")[0] || "用户";
+  const userName = user?.user_metadata?.name || user?.email?.split("@")[0] || t("用户");
   const avatarUrl = user?.user_metadata?.avatar_url || user?.user_metadata?.picture;
 
   return (
@@ -50,7 +54,7 @@ export function ProfileSidebar() {
       <button
         className="md:hidden fixed top-2 left-4 z-50 p-2 bg-background border rounded-md"
         onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-        aria-label="菜单"
+        aria-label={t("菜单")}
       >
         {mobileMenuOpen ? <Close className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
       </button>
@@ -109,28 +113,29 @@ export function ProfileSidebar() {
                 `}
               >
                 <Icon className="w-4 h-4" />
-                {item.label}
+                {t(item.label)}
               </Link>
             );
           })}
         </nav>
 
+        <div className="px-4 pb-3"><LanguageSwitcher /></div>
         <div className="p-2 border-t">
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <button className="flex items-center gap-3 w-full px-3 py-2 rounded-md text-sm text-muted-foreground hover:text-foreground hover:bg-accent transition-colors">
                 <LogOut className="w-4 h-4" />
-                退出登录
+                {t("退出登录")}
               </button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>确定要退出登录吗？</AlertDialogTitle>
+                <AlertDialogTitle>{t("确定要退出登录吗？")}</AlertDialogTitle>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>取消</AlertDialogCancel>
+                <AlertDialogCancel>{t("取消")}</AlertDialogCancel>
                 <AlertDialogAction onClick={() => { handleSignOut(() => { setMobileMenuOpen(false); router.push("/"); }); }}>
-                  确定退出
+                  {t("确定退出")}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>

@@ -1,3 +1,5 @@
+import { getServerTranslator } from "@/lib/i18n/server";
+import { LanguageSwitcher } from "@/components/layouts/language-switcher";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { BrandLogo } from "@/components/layouts";
@@ -7,11 +9,13 @@ interface RegisterSuccessPageProps {
 }
 
 export default async function RegisterSuccessPage(props: RegisterSuccessPageProps) {
+  const t = await getServerTranslator();
   const searchParams = await props.searchParams;
   const email = searchParams.email || "";
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4">
+    <div className="relative min-h-screen flex items-center justify-center px-4">
+      <LanguageSwitcher className="absolute top-4 right-4" />
       <div className="w-full max-w-sm text-center">
         <div className="mb-8">
           <BrandLogo centered />
@@ -36,21 +40,21 @@ export default async function RegisterSuccessPage(props: RegisterSuccessPageProp
           </div>
 
           <h1 className="text-2xl font-medium text-foreground text-center mb-2">
-            Check your email
+            {t("请检查你的邮箱")}
           </h1>
           <p className="text-muted-foreground text-center text-sm mb-2">
-            We&apos;ve sent a verification link to
+            {t("我们已发送验证链接至")}
           </p>
           <p className="text-foreground text-center text-sm font-medium mb-6">
             {email}
           </p>
           <p className="text-muted-foreground text-center text-sm">
-            Please verify your email to continue.
+            {t("请验证邮箱地址后继续。")}
           </p>
 
           <Link href="/" className="mt-8 block">
             <Button className="w-full">
-              Back to home
+              {t("返回首页")}
             </Button>
           </Link>
         </div>
@@ -58,7 +62,7 @@ export default async function RegisterSuccessPage(props: RegisterSuccessPageProp
         {/* Back to login */}
         <div className="mt-6 text-center">
           <Link href="/login" className="text-muted-foreground text-sm hover:text-foreground transition-colors">
-            ← Sign in
+            ← {t("登录")}
           </Link>
         </div>
       </div>

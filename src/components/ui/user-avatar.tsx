@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n/provider";
+
 import { cn } from "@/lib/utils";
 
 interface UserAvatarProps {
@@ -40,6 +42,7 @@ const colors = [
 ];
 
 export function UserAvatar({ name, email, avatarUrl, className }: UserAvatarProps) {
+  const { t } = useTranslation();
   const id = (name || email || "user").toLowerCase();
   const hash = getHash(id);
   const initials = getInitials(name, email);
@@ -58,7 +61,7 @@ export function UserAvatar({ name, email, avatarUrl, className }: UserAvatarProp
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={avatarUrl}
-          alt={name ? `${name} 的头像` : "用户头像"}
+          alt={name ? t("{name} 的头像", { name }) : t("用户头像")}
           className="absolute inset-0 h-full w-full object-cover"
           referrerPolicy="no-referrer"
           onError={(event) => {

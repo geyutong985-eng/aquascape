@@ -1,3 +1,7 @@
+"use client";
+
+import { useTranslation } from "@/lib/i18n/provider";
+
 import Image from "next/image";
 import type { DesignColor } from "@/types";
 
@@ -30,12 +34,13 @@ interface DesignVisualProps {
 }
 
 export function DesignVisual({ image, title, colors = [], className = "" }: DesignVisualProps) {
+  const { t } = useTranslation();
   if (image.startsWith("/")) {
     return (
-      <div className={`relative isolate overflow-hidden bg-muted ${className}`} aria-label={`${title} preview`}>
+      <div className={`relative isolate overflow-hidden bg-muted ${className}`} aria-label={t("查看 {name} 预览", { name: t(title) })}>
         <Image
           src={image}
-          alt={`${title} 鱼缸造景效果图`}
+          alt={t("{name} 鱼缸造景效果图", { name: t(title) })}
           fill
           sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
           className="object-cover"
@@ -48,7 +53,7 @@ export function DesignVisual({ image, title, colors = [], className = "" }: Desi
   const palette = colors.slice(0, 4);
 
   return (
-    <div className={`relative isolate overflow-hidden bg-gradient-to-br ${theme.bg} ${className}`} aria-label={`${title} preview`}>
+    <div className={`relative isolate overflow-hidden bg-gradient-to-br ${theme.bg} ${className}`} aria-label={t("查看 {name} 预览", { name: t(title) })}>
       <div className={`absolute -right-10 -top-12 h-36 w-36 rounded-full blur-2xl ${theme.glow}`} />
       <div className={`absolute left-8 top-10 h-20 w-28 rounded-[45%] blur-sm ${theme.accent}`} />
       <div className={`absolute bottom-6 left-1/2 h-20 w-[72%] -translate-x-1/2 rounded-[50%] blur-md ${theme.base}`} />
