@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { LocaleProvider } from "@/lib/i18n/provider";
+import { getServerLocale } from "@/lib/i18n/server";
+import { createTranslator } from "@/lib/i18n/locale";
 
 const smileySans = localFont({
   src: "../../public/fonts/SmileySans-Oblique.otf.woff2",
@@ -33,19 +36,25 @@ const alibabaPuHuiTi = localFont({
   fallback: ["Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "sans-serif"],
 });
 
-export const metadata: Metadata = {
-  title: "Finscape - 定制你的理想鱼缸造景",
-  description: "用 AI 辅助设计鱼缸造景，实时预览 3D 效果，并通过 3D 打印交付你的专属作品。",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = createTranslator(await getServerLocale());
+  return {
+    title: t("Finscape - 定制你的理想鱼缸造景"),
+    description: t("用 AI 辅助设计鱼缸造景，实时预览 3D 效果，并通过 3D 打印交付你的专属作品。"),
+  };
+}
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const locale = await getServerLocale();
   return (
-    <html lang="zh-CN" className={`h-full antialiased ${smileySans.variable} ${alibabaPuHuiTi.variable}`}>
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+    <html lang={locale} className={`h-full antialiased ${smileySans.variable} ${alibabaPuHuiTi.variable}`}>
+      <body className="min-h-full flex flex-col font-sans">
+        <LocaleProvider initialLocale={locale}>{children}</LocaleProvider>
+      </body>
     </html>
   );
 }

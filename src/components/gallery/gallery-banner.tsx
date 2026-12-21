@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n/provider";
+
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { Design } from "@/types";
@@ -10,6 +12,7 @@ interface GalleryBannerProps {
 }
 
 export function GalleryBanner({ designs }: GalleryBannerProps) {
+  const { t } = useTranslation();
   const bannerDesigns = useMemo(() => designs.slice(0, 4), [designs]);
   const [active, setActive] = useState(0);
   const design = bannerDesigns[active] ?? designs[0];
@@ -34,7 +37,7 @@ export function GalleryBanner({ designs }: GalleryBannerProps) {
             type="button"
             onClick={() => setActive(index)}
             className={`h-2.5 rounded-full transition-all ${active === index ? "w-9 bg-brand" : "w-2.5 bg-muted-foreground/30 hover:bg-muted-foreground/60"}`}
-            aria-label={`切换到 ${item.title}`}
+            aria-label={t("切换到 {name}", { name: t(item.title) })}
           />
         ))}
       </div>

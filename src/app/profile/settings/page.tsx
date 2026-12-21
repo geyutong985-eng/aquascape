@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n/provider";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,6 +22,7 @@ import {
 import { createSupabaseClient } from "@/lib/supabase/client";
 
 export default function SettingsPage() {
+  const { t } = useTranslation();
   const router = useRouter();
   const [user, setUser] = useState<{ email?: string; user_metadata?: { name?: string } } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -84,26 +87,26 @@ export default function SettingsPage() {
           <ArrowLeft className="w-5 h-5" />
         </Link>
         <div>
-          <h1 className="text-2xl font-medium text-foreground">设置</h1>
-          <p className="text-sm text-muted-foreground">管理你的账户设置</p>
+          <h1 className="text-2xl font-medium text-foreground">{t("设置")}</h1>
+          <p className="text-sm text-muted-foreground">{t("管理你的账户设置")}</p>
         </div>
       </div>
 
       {/* Account Info */}
       <div className="bg-card rounded-xl border p-4 mb-4">
-        <h2 className="font-medium text-foreground mb-4">账户信息</h2>
+        <h2 className="font-medium text-foreground mb-4">{t("账户信息")}</h2>
         <div className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="name">显示名称</Label>
+            <Label htmlFor="name">{t("显示名称")}</Label>
             <Input
               id="name"
-              placeholder="你的名称"
+              placeholder={t("你的名称")}
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
           </div>
           <div className="space-y-2">
-            <Label>邮箱</Label>
+            <Label>{t("邮箱")}</Label>
             <div className="flex items-center gap-2 text-muted-foreground">
               <Mail className="w-4 h-4" />
               <span>{user?.email}</span>
@@ -115,7 +118,7 @@ export default function SettingsPage() {
               variant={hasChanges ? "default" : "outline"}
               disabled={!hasChanges || saving}
             >
-              {saving ? "保存中..." : hasChanges ? "保存" : "已保存"}
+              {saving ? t("保存中...") : hasChanges ? t("保存") : t("已保存")}
             </Button>
           </div>
         </div>
@@ -123,36 +126,36 @@ export default function SettingsPage() {
 
       {/* Password */}
       <div className="bg-card rounded-xl border p-4 mb-4">
-        <h2 className="font-medium text-foreground mb-4">密码</h2>
+        <h2 className="font-medium text-foreground mb-4">{t("密码")}</h2>
         <p className="text-sm text-muted-foreground mb-4">
-          点击下方按钮跳转到密码重置页面
+          {t("点击下方按钮跳转到密码重置页面")}
         </p>
         <Link href="https://supabase.com/dashboard/auth/settings" target="_blank">
           <Button variant="outline">
             <Lock className="w-4 h-4 mr-2" />
-            在 Supabase 修改密码
+            {t("在 Supabase 修改密码")}
           </Button>
         </Link>
       </div>
 
       {/* Sign Out */}
       <div className="bg-card rounded-xl border p-4">
-        <h2 className="font-medium text-foreground mb-4">退出登录</h2>
+        <h2 className="font-medium text-foreground mb-4">{t("退出登录")}</h2>
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button className="hover:bg-red-500 hover:text-white transition-colors">
               <LogOut className="w-4 h-4 mr-2" />
-              退出登录
+              {t("退出登录")}
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>确定要退出登录吗？</AlertDialogTitle>
+              <AlertDialogTitle>{t("确定要退出登录吗？")}</AlertDialogTitle>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>取消</AlertDialogCancel>
+              <AlertDialogCancel>{t("取消")}</AlertDialogCancel>
               <AlertDialogAction onClick={handleSignOut}>
-                确定退出
+                {t("确定退出")}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

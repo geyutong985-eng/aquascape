@@ -1,5 +1,8 @@
 "use client"
 
+import { LanguageSwitcher } from "@/components/layouts/language-switcher";
+import { useTranslation } from "@/lib/i18n/provider";
+
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowRight, Box, Check, Ruler } from "lucide-react"
@@ -17,6 +20,7 @@ const presets: { name: string; detail: string; size: TankSize }[] = [
 ]
 
 export default function CustomizePage() {
+  const { t } = useTranslation();
   const router = useRouter()
   const [tankSize, setTankSize] = useState<TankSize>(presets[1].size)
 
@@ -37,16 +41,17 @@ export default function CustomizePage() {
 
   return (
     <main className="min-h-screen bg-[#eef5f3] px-5 py-10 text-foreground md:py-16">
-      <div className="mx-auto max-w-5xl">
+      <div className="relative mx-auto max-w-5xl">
+        <LanguageSwitcher className="absolute right-0 top-0" />
         <div className="mb-9 max-w-2xl">
           <p className="text-sm font-semibold tracking-widest text-brand">FINSCAPE</p>
-          <h1 className="mt-3 text-4xl font-semibold leading-tight md:text-5xl">选择你的鱼缸尺寸</h1>
-          <p className="mt-3 text-base leading-7 text-muted-foreground">尺寸会同步到 3D 编辑器，并作为模型移动、缩放和复制粘贴的边界。</p>
+          <h1 className="mt-3 text-4xl font-semibold leading-tight md:text-5xl">{t("选择你的鱼缸尺寸")}</h1>
+          <p className="mt-3 text-base leading-7 text-muted-foreground">{t("尺寸会同步到 3D 编辑器，并作为模型移动、缩放和复制粘贴的边界。")}</p>
         </div>
 
         <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">
           <section>
-            <h2 className="mb-3 text-sm font-semibold">常用尺寸</h2>
+            <h2 className="mb-3 text-sm font-semibold">{t("常用尺寸")}</h2>
             <div className="grid gap-3 md:grid-cols-3">
               {presets.map((preset) => {
                 const selected = Object.entries(preset.size).every(([key, value]) => tankSize[key as keyof TankSize] === value)
@@ -59,8 +64,8 @@ export default function CustomizePage() {
                   >
                     {selected && <Check className="absolute right-3 top-3 h-4 w-4 text-brand" />}
                     <Box className="h-7 w-7 text-brand" />
-                    <p className="mt-6 font-semibold">{preset.name}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">{preset.detail}</p>
+                    <p className="mt-6 font-semibold">{t(preset.name)}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{t(preset.detail)}</p>
                     <p className="mt-3 text-sm font-medium">{preset.size.length} × {preset.size.width} × {preset.size.height} cm</p>
                   </button>
                 )
@@ -71,7 +76,7 @@ export default function CustomizePage() {
           <aside className="rounded-lg border border-border bg-white p-5 shadow-sm">
             <div className="mb-5 flex items-center gap-2">
               <Ruler className="h-5 w-5 text-brand" />
-              <h2 className="font-semibold">自定义尺寸</h2>
+              <h2 className="font-semibold">{t("自定义尺寸")}</h2>
             </div>
             <div className="space-y-4">
               {([
@@ -81,7 +86,7 @@ export default function CustomizePage() {
               ] as const).map(([key, label, range]) => (
                 <label key={key} className="block">
                   <span className="mb-1.5 flex items-center justify-between text-sm font-medium">
-                    {label}
+                    {t(label)}
                     <span className="text-xs font-normal text-muted-foreground">{range}</span>
                   </span>
                   <div className="relative">
@@ -91,9 +96,9 @@ export default function CustomizePage() {
                 </label>
               ))}
             </div>
-            {!isValid && <p className="mt-3 text-xs text-destructive">请输入范围内的鱼缸尺寸。</p>}
+            {!isValid && <p className="mt-3 text-xs text-destructive">{t("请输入范围内的鱼缸尺寸。")}</p>}
             <Button className="mt-6 w-full" size="lg" disabled={!isValid} onClick={startDesigning}>
-              进入编辑器
+              {t("进入编辑器")}
               <ArrowRight className="h-4 w-4" />
             </Button>
           </aside>

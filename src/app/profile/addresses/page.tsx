@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n/provider";
+
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { ArrowLeft, Plus, Edit, Trash, MapPin } from "@/components/icons";
@@ -18,6 +20,7 @@ interface Address {
 }
 
 export default function AddressesPage() {
+  const { t } = useTranslation();
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [loading, setLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
@@ -141,13 +144,13 @@ export default function AddressesPage() {
             <ArrowLeft className="w-5 h-5" />
           </Link>
           <div>
-            <h1 className="text-2xl font-medium text-foreground">收货地址</h1>
-            <p className="text-sm text-muted-foreground">管理你的收货地址</p>
+            <h1 className="text-2xl font-medium text-foreground">{t("收货地址")}</h1>
+            <p className="text-sm text-muted-foreground">{t("管理你的收货地址")}</p>
           </div>
         </div>
         {!isEditing && (
           <Button onClick={() => setIsEditing(true)}>
-            <Plus className="w-4 h-4 mr-2" /> 新增
+            <Plus className="w-4 h-4 mr-2" /> {t("新增")}
           </Button>
         )}
       </div>
@@ -158,44 +161,44 @@ export default function AddressesPage() {
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="name">收货人</Label>
+                <Label htmlFor="name">{t("收货人")}</Label>
                 <Input
                   id="name"
-                  placeholder="姓名"
+                  placeholder={t("姓名")}
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="phone">手机号</Label>
+                <Label htmlFor="phone">{t("手机号")}</Label>
                 <Input
                   id="phone"
-                  placeholder="手机号"
+                  placeholder={t("手机号")}
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                 />
               </div>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="region">省份城市</Label>
+              <Label htmlFor="region">{t("省份城市")}</Label>
               <Input
                 id="region"
-                placeholder="例如：上海市浦东新区"
+                placeholder={t("例如：上海市浦东新区")}
                 value={formData.region}
                 onChange={(e) => setFormData({ ...formData, region: e.target.value })}
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="detail">详细地址</Label>
+              <Label htmlFor="detail">{t("详细地址")}</Label>
               <Input
                 id="detail"
-                placeholder="街道、楼栋、门牌号等"
+                placeholder={t("街道、楼栋、门牌号等")}
                 value={formData.detail}
                 onChange={(e) => setFormData({ ...formData, detail: e.target.value })}
               />
             </div>
             <div className="flex gap-2">
-              <Button onClick={handleSave}>保存</Button>
+              <Button onClick={handleSave}>{t("保存")}</Button>
               <Button
                 variant="outline"
                 onClick={() => {
@@ -204,7 +207,7 @@ export default function AddressesPage() {
                   setFormData({ name: "", phone: "", region: "", detail: "" });
                 }}
               >
-                取消
+                {t("取消")}
               </Button>
             </div>
           </div>
@@ -214,9 +217,9 @@ export default function AddressesPage() {
       {/* List */}
       {addresses.length === 0 && !isEditing ? (
         <div className="text-left py-12 pl-14">
-          <p className="text-muted-foreground">还没有收货地址</p>
+          <p className="text-muted-foreground">{t("还没有收货地址")}</p>
           <Button variant="link" onClick={() => setIsEditing(true)} className="mt-2 pl-0">
-            添加收货地址
+            {t("添加收货地址")}
           </Button>
         </div>
       ) : (
@@ -234,7 +237,7 @@ export default function AddressesPage() {
                     <span className="text-sm text-muted-foreground">{address.phone}</span>
                     {address.is_default && (
                       <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded">
-                        默认
+                        {t("默认")}
                       </span>
                     )}
                   </div>
@@ -271,7 +274,7 @@ export default function AddressesPage() {
                   onClick={() => handleSetDefault(address.id)}
                   className="text-sm text-muted-foreground hover:text-foreground mt-2 ml-8"
                 >
-                  设为默认
+                  {t("设为默认")}
                 </button>
               )}
             </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n/provider";
+
 import { useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Sparkles, Eye, Factory } from "@/components/icons";
@@ -51,11 +53,12 @@ function TiltCard({ children, className = "" }: { children: React.ReactNode; cla
 }
 
 export function ValueProposition() {
+  const { t } = useTranslation();
   return (
     <section className="py-24 bg-muted/30">
       <div className="max-w-6xl mx-auto px-6">
         <h2 className="heading-2 text-foreground mb-16 text-center">
-          为什么选择 Finscape
+          {t("为什么选择 Finscape")}
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -66,8 +69,8 @@ export function ValueProposition() {
                   <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-brand/10 text-brand mb-4 transition-colors duration-300 group-hover:bg-brand group-hover:text-white">
                     <f.icon className="size-7" />
                   </div>
-                  <h3 className="text-lg font-medium text-foreground mb-2">{f.title}</h3>
-                  <p className="text-sm text-muted-foreground">{f.desc}</p>
+                  <h3 className="text-lg font-medium text-foreground mb-2">{t(f.title)}</h3>
+                  <p className="text-sm text-muted-foreground">{t(f.desc)}</p>
                 </CardContent>
               </Card>
             </TiltCard>

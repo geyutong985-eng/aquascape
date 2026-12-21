@@ -1,5 +1,8 @@
 "use client"
 
+import { LanguageSwitcher } from "@/components/layouts/language-switcher";
+import { useTranslation } from "@/lib/i18n/provider";
+
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
@@ -35,15 +38,20 @@ import { createCheckoutDraftId, saveCheckoutDraft } from "@/lib/checkout"
 
 const ThreeCanvas = dynamic(() => import("@/components/3d/editor-canvas"), {
   ssr: false,
-  loading: () => (
+  loading: EditorLoading,
+})
+
+function EditorLoading() {
+  const { t } = useTranslation();
+  return (
     <div className="flex h-full w-full items-center justify-center">
       <div className="text-center">
         <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-2 border-brand border-t-transparent" />
-        <p className="text-sm text-muted-foreground">正在加载 3D 鱼缸预览...</p>
+        <p className="text-sm text-muted-foreground">{t("正在加载 3D 鱼缸预览...")}</p>
       </div>
     </div>
-  ),
-})
+  );
+}
 
 const ModelCardPreview = dynamic(() => import("@/components/3d/model-card-preview"), {
   ssr: false,
@@ -628,6 +636,7 @@ function ViewCube({
   rotation: ViewCubeRotation
   onChange: (value: ViewPresetId) => void
 }) {
+  const { t } = useTranslation();
   const cubeTransform = `rotateX(${rotation.x}deg) rotateY(${rotation.y}deg)`
   const oppositePreset: Partial<Record<ViewPresetId, ViewPresetId>> = {
     front: "back",
@@ -644,7 +653,7 @@ function ViewCube({
     <div
       className="relative h-24 w-24 rounded-2xl border border-white/70 bg-white/60 shadow-lg backdrop-blur-sm"
       style={{ perspective: "520px" }}
-      aria-label="视角立方体"
+      aria-label={t("视角立方体")}
     >
       <div
         className="absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 "
@@ -654,12 +663,12 @@ function ViewCube({
           className="relative h-12 w-12 transition-transform duration-300"
           style={{ transformStyle: "preserve-3d", transform: cubeTransform }}
         >
-          <button type="button" onPointerDown={(event) => event.stopPropagation()} title="正面 / 再点切背面" aria-label="切换到正面，再次点击切换到背面" onClick={() => choosePreset("front")} className={`${faceClass} ${value === "front" ? "bg-neutral-950 text-white" : "text-neutral-700"}`} style={{ transform: "translateZ(24px)" }} />
-          <button type="button" onPointerDown={(event) => event.stopPropagation()} title="背面 / 再点切正面" aria-label="切换到背面，再次点击切换到正面" onClick={() => choosePreset("back")} className={`${faceClass} ${value === "back" ? "bg-neutral-950 text-white" : "text-neutral-700"}`} style={{ transform: "rotateY(180deg) translateZ(24px)" }} />
-          <button type="button" onPointerDown={(event) => event.stopPropagation()} title="右侧 / 再点切左侧" aria-label="切换到右侧，再次点击切换到左侧" onClick={() => choosePreset("right")} className={`${faceClass} ${value === "right" ? "bg-neutral-950 text-white" : "text-neutral-700"}`} style={{ transform: "rotateY(90deg) translateZ(24px)" }} />
-          <button type="button" onPointerDown={(event) => event.stopPropagation()} title="左侧 / 再点切右侧" aria-label="切换到左侧，再次点击切换到右侧" onClick={() => choosePreset("left")} className={`${faceClass} ${value === "left" ? "bg-neutral-950 text-white" : "text-neutral-700"}`} style={{ transform: "rotateY(-90deg) translateZ(24px)" }} />
-          <button type="button" onPointerDown={(event) => event.stopPropagation()} title="顶视" aria-label="切换到顶视" onClick={() => choosePreset("top")} className={`${faceClass} ${value === "top" ? "bg-neutral-950 text-white" : "text-neutral-700"}`} style={{ transform: "rotateX(90deg) translateZ(24px)" }} />
-          <button type="button" onPointerDown={(event) => event.stopPropagation()} title="透视" aria-label="切换到透视" onClick={() => choosePreset("perspective")} className={`${faceClass} ${value === "perspective" ? "bg-neutral-950 text-white" : "text-neutral-700"}`} style={{ transform: "rotateX(-90deg) translateZ(24px)" }} />
+          <button type="button" onPointerDown={(event) => event.stopPropagation()} title={t("正面 / 再点切背面")} aria-label={t("切换到正面，再次点击切换到背面")} onClick={() => choosePreset("front")} className={`${faceClass} ${value === "front" ? "bg-neutral-950 text-white" : "text-neutral-700"}`} style={{ transform: "translateZ(24px)" }} />
+          <button type="button" onPointerDown={(event) => event.stopPropagation()} title={t("背面 / 再点切正面")} aria-label={t("切换到背面，再次点击切换到正面")} onClick={() => choosePreset("back")} className={`${faceClass} ${value === "back" ? "bg-neutral-950 text-white" : "text-neutral-700"}`} style={{ transform: "rotateY(180deg) translateZ(24px)" }} />
+          <button type="button" onPointerDown={(event) => event.stopPropagation()} title={t("右侧 / 再点切左侧")} aria-label={t("切换到右侧，再次点击切换到左侧")} onClick={() => choosePreset("right")} className={`${faceClass} ${value === "right" ? "bg-neutral-950 text-white" : "text-neutral-700"}`} style={{ transform: "rotateY(90deg) translateZ(24px)" }} />
+          <button type="button" onPointerDown={(event) => event.stopPropagation()} title={t("左侧 / 再点切右侧")} aria-label={t("切换到左侧，再次点击切换到右侧")} onClick={() => choosePreset("left")} className={`${faceClass} ${value === "left" ? "bg-neutral-950 text-white" : "text-neutral-700"}`} style={{ transform: "rotateY(-90deg) translateZ(24px)" }} />
+          <button type="button" onPointerDown={(event) => event.stopPropagation()} title={t("顶视")} aria-label={t("切换到顶视")} onClick={() => choosePreset("top")} className={`${faceClass} ${value === "top" ? "bg-neutral-950 text-white" : "text-neutral-700"}`} style={{ transform: "rotateX(90deg) translateZ(24px)" }} />
+          <button type="button" onPointerDown={(event) => event.stopPropagation()} title={t("透视")} aria-label={t("切换到透视")} onClick={() => choosePreset("perspective")} className={`${faceClass} ${value === "perspective" ? "bg-neutral-950 text-white" : "text-neutral-700"}`} style={{ transform: "rotateX(-90deg) translateZ(24px)" }} />
         </div>
       </div>
     </div>
@@ -794,6 +803,7 @@ function findPastePosition(model: AddedModel, placedModels: AddedModel[], tankSi
 }
 
 export default function EditorPage() {
+  const { t } = useTranslation();
   const router = useRouter()
   const [tankSize, setTankSize] = useState<TankSize>(DEFAULT_TANK_SIZE)
   const [tankSizeReady, setTankSizeReady] = useState(false)
@@ -914,7 +924,7 @@ export default function EditorPage() {
   const addModel = (model: CatalogModel) => {
     modelIdCounter.current += 1
     const nextModel: AddedModel = {
-      id: `${model.name}-${modelIdCounter.current}`,
+      id: `${t(model.name)}-${modelIdCounter.current}`,
       name: model.name,
       material: "丝光PLA",
       color: "暖泥灰",
@@ -1023,27 +1033,30 @@ export default function EditorPage() {
   }
 
   if (!tankSizeReady) {
-    return <main className="flex min-h-screen items-center justify-center bg-background text-sm text-muted-foreground">正在读取鱼缸尺寸...</main>
+    return <main className="flex min-h-screen items-center justify-center bg-background text-sm text-muted-foreground">{t("正在读取鱼缸尺寸...")}</main>
   }
 
   return (
     <main className="min-h-screen overflow-hidden bg-background text-foreground">
       <header className="fixed left-0 right-0 top-0 z-50 border-b border-border/70 bg-background/90 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-[1680px] items-center gap-4 px-4 md:px-8">
+        <div className="mx-auto flex h-16 max-w-[1680px] items-center gap-3 px-4 md:gap-4 md:px-8">
           <Link href="/" className="inline-flex items-center gap-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
             <ArrowLeft className="h-4 w-4" />
-            返回首页
+            {t("返回首页")}
           </Link>
-          <div className="h-5 w-px bg-border" />
-          <div>
+          <div className="hidden h-5 w-px bg-border sm:block" />
+          <div className="hidden sm:block">
             <p className="text-sm font-semibold tracking-widest text-brand">FINSCAPE EDITOR</p>
-            <p className="text-xs text-muted-foreground">模型库 · 3D 鱼缸 · 材质清单</p>
+            <p className="text-xs text-muted-foreground">{t("模型库 · 3D 鱼缸 · 材质清单")}</p>
           </div>
-          <div className="ml-auto hidden items-center gap-2 md:flex">
-            <Button variant="outline" size="sm" disabled={history.length === 0} onClick={undo}><Undo2 className="h-4 w-4" />撤销</Button>
-            <Button variant="outline" size="sm" disabled><RotateCcw className="h-4 w-4" />重做</Button>
-            <Button variant="outline" size="sm"><Save className="h-4 w-4" />保存</Button>
-            <Button size="sm"><Download className="h-4 w-4" />导出</Button>
+          <div className="ml-auto flex items-center gap-2">
+            <LanguageSwitcher />
+            <div className="hidden items-center gap-2 md:flex">
+              <Button variant="outline" size="sm" disabled={history.length === 0} onClick={undo}><Undo2 className="h-4 w-4" />{t("撤销")}</Button>
+              <Button variant="outline" size="sm" disabled><RotateCcw className="h-4 w-4" />{t("重做")}</Button>
+              <Button variant="outline" size="sm"><Save className="h-4 w-4" />{t("保存")}</Button>
+              <Button size="sm"><Download className="h-4 w-4" />{t("导出")}</Button>
+            </div>
           </div>
         </div>
       </header>
@@ -1051,12 +1064,12 @@ export default function EditorPage() {
       <div className="grid min-h-screen grid-cols-1 pt-16 lg:grid-cols-[320px_minmax(0,1fr)_300px]">
         <aside className="border-r border-border/70 bg-background p-4 lg:h-[calc(100vh-4rem)] lg:overflow-y-auto">
           <div className="mb-5">
-            <h1 className="mt-1 text-3xl font-semibold">选择模型</h1>
+            <h1 className="mt-1 text-3xl font-semibold">{t("选择模型")}</h1>
             <div className="mt-3 rounded-lg border border-brand/15 bg-brand/5 p-3">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs font-semibold tracking-wider text-brand">当前权益</p>
-                  <p className="mt-0.5 text-sm font-medium">基础版 · 会员模型预览中</p>
+                  <p className="text-xs font-semibold tracking-wider text-brand">{t("当前权益")}</p>
+                  <p className="mt-0.5 text-sm font-medium">{t("基础版 · 会员模型预览中")}</p>
                 </div>
                 <span className="rounded-full bg-background px-2.5 py-1 text-xs font-semibold text-muted-foreground">FREE</span>
               </div>
@@ -1073,7 +1086,7 @@ export default function EditorPage() {
                   className={`rounded-md border px-3 py-2 text-left text-sm font-medium transition-all ${activeStyle === group.name ? "border-brand bg-brand text-white shadow-sm" : "border-border bg-card hover:border-brand/50"}`}
                 >
                   <span className="flex items-center justify-between gap-2">
-                    <span>{group.name}</span>
+                    <span>{t(group.name)}</span>
                     {groupLocked && group.requiredTier && (
                       <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${activeStyle === group.name ? "bg-white/20 text-white" : group.requiredTier === "svip" ? "bg-neutral-950 text-white" : "bg-brand/10 text-brand"}`}>
                         {membershipLabel[group.requiredTier]}
@@ -1088,10 +1101,10 @@ export default function EditorPage() {
           <section className="mt-5">
             <div className="mb-3 flex items-center justify-between">
               <div>
-                <h2 className="font-semibold">{activeStyle}</h2>
-                {activeGroup.desc && <p className="mt-1 text-xs leading-5 text-muted-foreground">{activeGroup.desc}</p>}
+                <h2 className="font-semibold">{t(activeStyle)}</h2>
+                {activeGroup.desc && <p className="mt-1 text-xs leading-5 text-muted-foreground">{t(activeGroup.desc)}</p>}
               </div>
-              <span className="text-xs text-muted-foreground">{activeGroup.models.length} 个模型</span>
+              <span className="text-xs text-muted-foreground">{t("{count} 个模型", { count: activeGroup.models.length })}</span>
             </div>
             <div className="grid grid-cols-2 gap-3">
               {activeGroup.models.map((model) => {
@@ -1117,14 +1130,14 @@ export default function EditorPage() {
                       {model.previewImage ? (
                         <img
                           src={model.previewImage}
-                          alt={model.name}
+                          alt={t(model.name)}
                           className={`h-full w-full object-contain p-2 ${locked ? "opacity-45 grayscale" : ""}`}
                           draggable={false}
                         />
                       ) : model.modelPath ? (
                         <div className={`h-full w-full ${locked ? "opacity-45 grayscale" : ""}`}>
                           <ModelCardPreview path={model.modelPath} />
-                          <span className="sr-only">悬浮预览 3D 模型</span>
+                          <span className="sr-only">{t("悬浮预览 3D 模型")}</span>
                         </div>
                       ) : (
                         <PackagePlus className={`h-8 w-8 ${locked ? "text-muted-foreground/50" : "text-brand/70"}`} />
@@ -1133,14 +1146,14 @@ export default function EditorPage() {
                         <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/58 text-center backdrop-blur-[1px]">
                           <Lock className="h-5 w-5 text-neutral-950" />
                           <span className="mt-1 rounded-full bg-neutral-950 px-2 py-0.5 text-[10px] font-semibold text-white">
-                            {requiredTier ? membershipLabel[requiredTier] : "会员"} 专属
+                            {requiredTier ? membershipLabel[requiredTier] : t("会员")} {t("专属")}
                           </span>
                         </div>
                       )}
                     </div>
                     <div>
                       <div className="flex min-h-10 items-start justify-between gap-2">
-                        <h3 className="text-sm font-semibold leading-snug">{model.name}</h3>
+                        <h3 className="text-sm font-semibold leading-snug">{t(model.name)}</h3>
                         {locked && requiredTier ? (
                           <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${requiredTier === "svip" ? "bg-neutral-950 text-white" : "bg-brand/10 text-brand"}`}>
                             {membershipLabel[requiredTier]}
@@ -1149,12 +1162,12 @@ export default function EditorPage() {
                           <span className="shrink-0 rounded-full bg-brand/10 px-2 py-0.5 text-[11px] font-semibold text-brand">{addedCount}</span>
                         )}
                       </div>
-                      {model.desc && <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{model.desc}</p>}
+                      {model.desc && <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{t(model.desc)}</p>}
                       <div className="mt-1.5 flex flex-wrap gap-1">
                         {model.tags.map((tag) => (
-                          <span key={tag} className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">{tag}</span>
+                          <span key={tag} className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">{t(tag)}</span>
                         ))}
-                        {model.tankHint && <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">{model.tankHint}</span>}
+                        {model.tankHint && <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">{t(model.tankHint)}</span>}
                       </div>
                     </div>
                     <button
@@ -1170,9 +1183,9 @@ export default function EditorPage() {
                       {locked ? (
                         <>
                           <Crown className="h-3.5 w-3.5" />
-                          升级解锁
+                          {t("升级解锁")}
                         </>
-                      ) : "+ 添加模型"}
+                      ) : t("+ 添加模型")}
                     </button>
                   </div>
                 )
@@ -1188,8 +1201,8 @@ export default function EditorPage() {
                 <ModelCardPreview path={hoverPreview.model.modelPath} live />
               </div>
               <div className="border-t border-border bg-card px-3 py-2">
-                <p className="text-sm font-semibold">{hoverPreview.model.name}</p>
-                <p className="text-xs text-muted-foreground">实时 3D 预览</p>
+                <p className="text-sm font-semibold">{t(hoverPreview.model.name)}</p>
+                <p className="text-xs text-muted-foreground">{t("实时 3D 预览")}</p>
               </div>
             </div>
           )}
@@ -1197,7 +1210,7 @@ export default function EditorPage() {
 
         <section className={`relative min-h-[720px] overflow-hidden bg-[#c4d7d4] ${isEditorExpanded ? "fixed inset-0 z-[90] h-screen" : "lg:h-[calc(100vh-4rem)]"}`}>
           <div className="absolute left-6 top-6 z-10">
-            <h2 className="mt-1 text-3xl font-semibold text-neutral-950">3D 鱼缸编辑器</h2>
+            <h2 className="mt-1 text-3xl font-semibold text-neutral-950">{t("3D 鱼缸编辑器")}</h2>
           </div>
           <div className="absolute left-6 top-20 z-10 flex rounded-lg border border-white/70 bg-white/85 p-1 shadow-lg backdrop-blur-sm">
             {transformModes.map((mode) => {
@@ -1210,20 +1223,20 @@ export default function EditorPage() {
                   className={`flex h-9 items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors ${transformMode === mode.id ? "bg-neutral-950 text-white" : "text-neutral-700 hover:bg-white"}`}
                 >
                   <Icon className="h-4 w-4" />
-                  {mode.label}
+                  {t(mode.label)}
                 </button>
               )
             })}
           </div>
           <div className="absolute right-6 top-6 z-10 flex gap-2">
 <ViewCube value={viewPreset} rotation={viewCubeRotation} onChange={setViewPreset} />
-            <Button variant="outline" size="icon" aria-label={isEditorExpanded ? "退出全屏预览" : "全屏预览"} onClick={() => setIsEditorExpanded((value) => !value)}>
+            <Button variant="outline" size="icon" aria-label={isEditorExpanded ? t("退出全屏预览") : t("全屏预览")} onClick={() => setIsEditorExpanded((value) => !value)}>
               {isEditorExpanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
             </Button>
             <Button
               variant="outline"
               size="icon"
-              aria-label="删除当前模型"
+              aria-label={t("删除当前模型")}
               disabled={!selectedModel}
               onClick={() => {
                 if (!selectedModel) return
@@ -1240,7 +1253,7 @@ export default function EditorPage() {
               className="pointer-events-none absolute right-6 top-36 z-20 rounded-lg border border-white/70 bg-neutral-950/88 px-4 py-2 text-sm font-medium text-white shadow-xl backdrop-blur-sm"
               aria-live="polite"
             >
-              {editorNotice}
+              {t(editorNotice)}
             </div>
           )}
           <ThreeCanvas
@@ -1286,7 +1299,7 @@ export default function EditorPage() {
 
         <aside className="border-l border-border/70 bg-background p-4 lg:h-[calc(100vh-4rem)] lg:overflow-y-auto">
           <div className="mb-5">
-            <h2 className="mt-1 text-2xl font-semibold">属性编辑</h2>
+            <h2 className="mt-1 text-2xl font-semibold">{t("属性编辑")}</h2>
           </div>
 
           {selectedModel ? (
@@ -1297,14 +1310,14 @@ export default function EditorPage() {
                     <CheckCircle2 className="h-6 w-6 text-brand" />
                   </div>
                   <div>
-                    <h3 className="font-semibold">{selectedModel.name}</h3>
-                    <p className="text-sm text-muted-foreground">{selectedModel.material} · {selectedModel.color}</p>
+                    <h3 className="font-semibold">{t(selectedModel.name)}</h3>
+                    <p className="text-sm text-muted-foreground">{t(selectedModel.material)} · {t(selectedModel.color)}</p>
                   </div>
                 </div>
               </section>
 
               <section className="mt-4 rounded-lg border border-border bg-card p-4">
-                <h3 className="mb-3 text-sm font-semibold">3D打印材质</h3>
+                <h3 className="mb-3 text-sm font-semibold">{t("3D打印材质")}</h3>
                 <div className="grid grid-cols-2 gap-2">
                   {printMaterials.map((material) => (
                     <button
@@ -1315,19 +1328,19 @@ export default function EditorPage() {
                       }}
                       className={`rounded-md border p-2 text-left transition-colors ${selectedModel.material === material.name ? "border-brand bg-brand/10" : "border-border hover:border-brand/50"}`}
                     >
-                      <p className="text-sm font-medium">{material.name}</p>
-                      <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{material.desc}</p>
+                      <p className="text-sm font-medium">{t(material.name)}</p>
+                      <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{t(material.desc)}</p>
                     </button>
                   ))}
                 </div>
               </section>
 
               <section className="mt-4 rounded-lg border border-border bg-card p-4">
-                <h3 className="mb-3 text-sm font-semibold">颜色选择</h3>
+                <h3 className="mb-3 text-sm font-semibold">{t("颜色选择")}</h3>
                 <div className="space-y-3">
                   {colorGroups.map((group) => (
                     <div key={group.name}>
-                      <p className="mb-2 text-xs text-muted-foreground">{group.name}</p>
+                      <p className="mb-2 text-xs text-muted-foreground">{t(group.name)}</p>
                       <div className="flex flex-wrap gap-2">
                         {group.colors.map((color, index) => {
                           const enabled = canUseColor(selectedModel.material, group.name, color)
@@ -1335,7 +1348,7 @@ export default function EditorPage() {
                             <button
                               key={color}
                               disabled={!enabled}
-                              title={enabled ? color : `${selectedModel.material} 不支持该颜色`}
+                              title={enabled ? t(color) : t("{material} 不支持该颜色", { material: t(selectedModel.material) })}
                               onClick={() => {
                                 updateSelected({ color })
                               }}
@@ -1356,37 +1369,37 @@ export default function EditorPage() {
                       updateSelected({ material: "丝光PLA", color: "暖泥灰", x: 0, y: 3, z: 0, scale: 1, scaleX: 1, scaleY: 1, scaleZ: 1 })
                     }}
                   >
-                    重置
+                    {t("重置")}
                   </Button>
-                  <Button className="flex-1">完成</Button>
+                  <Button className="flex-1">{t("完成")}</Button>
                 </div>
               </section>
             </>
           ) : (
-            <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">选中或添加一个模型后，这里显示材质与颜色属性。</div>
+            <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">{t("选中或添加一个模型后，这里显示材质与颜色属性。")}</div>
           )}
 
           <section className="mt-4 rounded-lg border border-border bg-card p-4">
             <div className="mb-3 flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm font-semibold">
                 <ShoppingCart className="h-4 w-4 text-brand" />
-                购物清单
+                {t("购物清单")}
               </div>
               <span className="rounded-full bg-brand px-2 py-0.5 text-xs text-white">{models.length}</span>
             </div>
             <div className="space-y-2">
               {models.map((model) => (
                 <button key={model.id} onClick={() => { setSelectedModelId(model.id); setSelectedModelIds([model.id]) }} className="flex w-full items-center justify-between rounded-md bg-muted/60 px-3 py-2 text-left text-sm">
-                  <span className="truncate">{model.name}</span>
+                  <span className="truncate">{t(model.name)}</span>
                   <span className="font-medium">¥{model.price}</span>
                 </button>
               ))}
             </div>
             <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground"><CircleDollarSign className="h-4 w-4" />合计</div>
+              <div className="flex items-center gap-2 text-sm text-muted-foreground"><CircleDollarSign className="h-4 w-4" />{t("合计")}</div>
               <p className="text-xl font-semibold">¥{total}</p>
             </div>
-            <Button className="mt-3 w-full" onClick={startCheckout}>一键下单</Button>
+            <Button className="mt-3 w-full" onClick={startCheckout}>{t("一键下单")}</Button>
           </section>
 
         </aside>
@@ -1405,17 +1418,17 @@ export default function EditorPage() {
               <div>
                 <div className="flex items-center gap-2 text-sm font-semibold">
                   <Sparkles className="h-4 w-4 text-brand" />
-                  AI 辅助
+                  {t("AI 辅助")}
                 </div>
                 <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                  生成布局建议、材质建议和清单说明。
+                  {t("生成布局建议、材质建议和清单说明。")}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setAiOpen(false)}
                 className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                aria-label="关闭 AI 辅助"
+                aria-label={t("关闭 AI 辅助")}
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1425,10 +1438,10 @@ export default function EditorPage() {
                 <button
                   key={prompt}
                   type="button"
-                  onClick={() => setChatInput(prompt)}
+                  onClick={() => setChatInput(t(prompt))}
                   className="rounded-md border border-border bg-card px-3 py-2 text-left text-xs transition-colors hover:border-brand/50 hover:text-brand"
                 >
-                  {prompt}
+                  {t(prompt)}
                 </button>
               ))}
             </div>
@@ -1436,16 +1449,16 @@ export default function EditorPage() {
               <Input
                 value={chatInput}
                 onChange={(event) => setChatInput(event.target.value)}
-                placeholder="描述想要的组合风格"
+                placeholder={t("描述想要的组合风格")}
                 className="h-10"
               />
-              <Button type="submit" size="icon" aria-label="发送">
+              <Button type="submit" size="icon" aria-label={t("发送")}>
                 <Send className="h-4 w-4" />
               </Button>
             </div>
             <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
               <MessageSquareText className="h-3 w-3" />
-              例如：给神秘洞穴风格推荐 3 个可堆叠模型。
+              {t("例如：给神秘洞穴风格推荐 3 个可堆叠模型。")}
             </p>
           </form>
         )}
@@ -1454,7 +1467,7 @@ export default function EditorPage() {
           type="button"
           onClick={() => setAiOpen((open) => !open)}
           className="group flex h-14 w-14 items-center justify-center rounded-full bg-brand text-white shadow-2xl shadow-brand/30 transition-all hover:-translate-y-0.5 hover:bg-brand/90"
-          aria-label="打开 AI 辅助"
+          aria-label={t("打开 AI 辅助")}
         >
           <Sparkles className="h-6 w-6 transition-transform group-hover:rotate-12" />
         </button>

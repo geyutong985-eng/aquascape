@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n/provider";
+import { LanguageSwitcher } from "@/components/layouts/language-switcher";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,6 +12,7 @@ import { BrandLogo } from "@/components/layouts";
 import { createSupabaseClient } from "@/lib/supabase/client";
 
 export default function RegisterPage() {
+  const { t } = useTranslation();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,7 +74,7 @@ export default function RegisterPage() {
             signupErrorMsg.includes("duplicate") ||
             signupErrorMsg.includes("already registered") ||
             signupErrorMsg.includes("email address is already")) {
-          setError("This email is already registered. Please sign in instead.");
+          setError("该邮箱已注册，请直接登录。");
         } else {
           setError(signUpError.message);
         }
@@ -81,7 +84,7 @@ export default function RegisterPage() {
 
       // If no user returned, something went wrong
       if (!data?.user) {
-        setError("Unable to create account. Please try again.");
+        setError("无法创建账户，请重试。");
         setLoading(false);
         return;
       }
@@ -93,14 +96,15 @@ export default function RegisterPage() {
         router.push("/");
       }
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : "An unexpected error occurred.";
+      const errorMessage = err instanceof Error ? err.message : "发生意外错误，请重试。";
       setError(errorMessage);
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4">
+    <div className="relative min-h-screen flex items-center justify-center px-4">
+      <LanguageSwitcher className="absolute top-4 right-4" />
       <div className="w-full max-w-sm">
         <div className="mb-8">
           <BrandLogo centered />
@@ -108,19 +112,19 @@ export default function RegisterPage() {
 
         <div className="bg-card rounded-xl border p-8">
           <h1 className="text-2xl font-medium text-foreground text-center mb-2">
-            Create an account
+            {t("创建账户")}
           </h1>
           <p className="text-muted-foreground text-center text-sm mb-8">
-            Enter your details to get started
+            {t("填写信息以创建你的账户")}
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="name">Name</Label>
+              <Label htmlFor="name">{t("姓名")}</Label>
               <Input
                 id="name"
                 type="text"
-                placeholder="Your name"
+                placeholder={t("你的名称")}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -128,7 +132,7 @@ export default function RegisterPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t("邮箱")}</Label>
               <Input
                 id="email"
                 type="email"
@@ -140,7 +144,7 @@ export default function RegisterPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{t("密码")}</Label>
               <Input
                 id="password"
                 type="password"
@@ -154,31 +158,31 @@ export default function RegisterPage() {
 
             {error && (
               <div className="text-sm">
-                <p className="text-destructive">{error}</p>
-                {error.includes("already registered") && (
+                <p className="text-destructive">{t(error)}</p>
+                {error === "该邮箱已注册，请直接登录。" && (
                   <Link href="/login" className="text-foreground hover:underline mt-2 block">
-                    Go to sign in →
+                    {t("前往登录")} →
                   </Link>
                 )}
               </div>
             )}
 
             <Button className="w-full" disabled={loading}>
-              {loading ? "Creating account..." : "Create account"}
+              {loading ? t("创建中...") : t("创建账户")}
             </Button>
           </form>
 
           <div className="mt-6 text-center text-sm">
-            <span className="text-muted-foreground">Already have an account? </span>
+            <span className="text-muted-foreground">{t("已有账户？")} </span>
             <Link href="/login" className="text-foreground hover:underline">
-              Sign in
+              {t("登录")}
             </Link>
           </div>
         </div>
 
         <div className="mt-8 text-center">
           <Link href="/" className="text-muted-foreground text-sm hover:text-foreground transition-colors">
-            ← Back to home
+            ← {t("返回首页")}
           </Link>
         </div>
       </div>

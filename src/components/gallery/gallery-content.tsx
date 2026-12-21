@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n/provider";
+
 import { useMemo, useState } from "react";
 import type { Design } from "@/types";
 import { Button } from "@/components/ui/button";
@@ -20,6 +22,7 @@ const defaultFilters: GalleryFilters = {
 };
 
 export function GalleryContent({ designs }: GalleryContentProps) {
+  const { t } = useTranslation();
   const [filters, setFilters] = useState<GalleryFilters>(defaultFilters);
   const filteredDesigns = useMemo(() => {
     return designs.filter((design) => {
@@ -51,9 +54,9 @@ export function GalleryContent({ designs }: GalleryContentProps) {
           <MasonryGrid designs={filteredDesigns} />
         ) : (
           <div className="rounded-lg border border-dashed bg-card px-6 py-16 text-center">
-            <h2 className="text-xl font-medium text-foreground">没有匹配的设计</h2>
-            <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">换一个筛选条件，看看其他造景组合。</p>
-            <Button className="mt-6" onClick={() => setFilters(defaultFilters)}>恢复全部</Button>
+            <h2 className="text-xl font-medium text-foreground">{t("没有匹配的设计")}</h2>
+            <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">{t("换一个筛选条件，看看其他造景组合。")}</p>
+            <Button className="mt-6" onClick={() => setFilters(defaultFilters)}>{t("恢复全部")}</Button>
           </div>
         )}
       </section>

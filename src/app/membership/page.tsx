@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslation } from "@/lib/i18n/provider";
+
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, Sparkles } from "@/components/icons";
@@ -107,6 +109,7 @@ const faqs = [
 ];
 
 export default function MembershipPage() {
+  const { t } = useTranslation();
   const [billing, setBilling] = useState<"monthly" | "annual">("annual");
 
   return (
@@ -117,13 +120,13 @@ export default function MembershipPage() {
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-sm font-medium text-brand">
               <Sparkles className="h-4 w-4" />
-              Membership
+              {t("会员")}
             </p>
             <h1 className="mt-4 text-3xl font-heading font-medium leading-[1.16] tracking-[0.02em] text-foreground md:text-5xl">
-              让你的鱼缸造景走得更远
+              {t("让你的鱼缸造景走得更远")}
             </h1>
             <p className="mt-3 max-w-5xl text-base leading-relaxed text-muted-foreground xl:whitespace-nowrap">
-              会员服务费用于解锁 AI 辅助、个性化方案和高级内容库；产品本身仍按尺寸、材料、打印和运输单独计价。
+              {t("会员服务费用于解锁 AI 辅助、个性化方案和高级内容库；产品本身仍按尺寸、材料、打印和运输单独计价。")}
             </p>
           </div>
         </section>
@@ -148,16 +151,16 @@ export default function MembershipPage() {
 
           <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div className="flex flex-col gap-2 lg:flex-row lg:items-baseline lg:gap-4">
-              <h2 className="text-xl font-heading font-medium text-foreground md:text-2xl">选择会员方案</h2>
-              <p className="text-sm text-muted-foreground lg:whitespace-nowrap">默认年度会员，适合周期更长的造景项目。</p>
+              <h2 className="text-xl font-heading font-medium text-foreground md:text-2xl">{t("选择会员方案")}</h2>
+              <p className="text-sm text-muted-foreground lg:whitespace-nowrap">{t("默认年度会员，适合周期更长的造景项目。")}</p>
             </div>
 
             <div className="membership-toggle inline-flex w-fit rounded-lg border bg-card p-1">
               <label htmlFor="billing-monthly" className="monthly-toggle cursor-pointer rounded-md px-4 py-2 text-sm font-medium transition-colors">
-                月度
+                {t("月度")}
               </label>
               <label htmlFor="billing-annual" className="annual-toggle cursor-pointer rounded-md px-4 py-2 text-sm font-medium transition-colors">
-                年度
+                {t("年度")}
               </label>
             </div>
           </div>
@@ -179,39 +182,39 @@ export default function MembershipPage() {
                   <div className="flex min-h-[30px] items-center justify-between gap-3">
                     {plan.highlight ? (
                       <span className={`rounded-full px-3 py-1 text-xs font-medium ${emphasized ? "bg-brand/10 text-brand" : "bg-muted text-muted-foreground"}`}>
-                        {plan.highlight}
+                        {t(plan.highlight)}
                       </span>
                     ) : (
                       <span />
                     )}
                     {plan.savings ? (
-                      <span className="annual-only rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">{plan.savings}</span>
+                      <span className="annual-only rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">{t(plan.savings)}</span>
                     ) : null}
                   </div>
 
                   <div className="mt-6">
                     <p className="text-sm font-semibold tracking-[0.18em] text-brand">{plan.name}</p>
-                    <h3 className="mt-2 text-2xl font-heading font-medium text-foreground">{plan.cnName}</h3>
-                    <p className="mt-3 min-h-[48px] text-sm leading-relaxed text-muted-foreground">{plan.audience}</p>
+                    <h3 className="mt-2 text-2xl font-heading font-medium text-foreground">{t(plan.cnName)}</h3>
+                    <p className="mt-3 min-h-[48px] text-sm leading-relaxed text-muted-foreground">{t(plan.audience)}</p>
                   </div>
 
                   <div className="mt-8 flex items-end gap-1">
                     <span className="annual-price">
                       <span className="text-5xl font-heading font-semibold text-foreground">{plan.annualPrice}</span>
-                      <span className="pb-2 text-sm text-muted-foreground">{plan.name === "Basic" ? "" : "/年"}</span>
+                      <span className="pb-2 text-sm text-muted-foreground">{plan.name === "Basic" ? "" : t("/年")}</span>
                     </span>
                     <span className="monthly-price">
                       <span className="text-5xl font-heading font-semibold text-foreground">{plan.monthlyPrice}</span>
-                      <span className="pb-2 text-sm text-muted-foreground">{plan.name === "Basic" ? "" : "/月"}</span>
+                      <span className="pb-2 text-sm text-muted-foreground">{plan.name === "Basic" ? "" : t("/月")}</span>
                     </span>
                   </div>
                   <p className="mt-2 text-xs text-muted-foreground">
                     {plan.name === "Basic" ? (
-                      "产品基础费用按实际方案计算"
+                      t("产品基础费用按实际方案计算")
                     ) : (
                       <>
-                        <span className="annual-price">默认推荐，产品基础费用另算</span>
-                        <span className="monthly-price">灵活体验，产品基础费用另算</span>
+                        <span className="annual-price">{t("默认推荐，产品基础费用另算")}</span>
+                        <span className="monthly-price">{t("灵活体验，产品基础费用另算")}</span>
                       </>
                     )}
                   </p>
@@ -220,14 +223,14 @@ export default function MembershipPage() {
                     {plan.features.map((feature) => (
                       <li key={feature} className="flex gap-3 text-sm leading-relaxed text-muted-foreground">
                         <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
-                        <span>{feature}</span>
+                        <span>{t(feature)}</span>
                       </li>
                     ))}
                   </ul>
 
                   <Button asChild variant={emphasized ? "brand" : "outline"} className="mt-auto">
                     <Link href={checkoutHref}>
-                      {plan.cta}
+                      {t(plan.cta)}
                       <ArrowRight className="h-4 w-4" />
                     </Link>
                   </Button>
@@ -240,8 +243,8 @@ export default function MembershipPage() {
         <section className="border-t border-border py-14">
           <div className="mb-7 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
             <div>
-              <h2 className="text-3xl font-heading font-medium text-foreground">功能对比</h2>
-              <p className="mt-2 text-sm text-muted-foreground">把基础定制、AI 服务和高级内容库的差异说明白。</p>
+              <h2 className="text-3xl font-heading font-medium text-foreground">{t("功能对比")}</h2>
+              <p className="mt-2 text-sm text-muted-foreground">{t("把基础定制、AI 服务和高级内容库的差异说明白。")}</p>
             </div>
           </div>
 
@@ -249,7 +252,7 @@ export default function MembershipPage() {
             <table className="w-full min-w-[760px] border-collapse text-sm">
               <thead>
                 <tr className="border-b bg-muted/40 text-left">
-                  <th className="px-5 py-4 font-medium text-foreground">功能</th>
+                  <th className="px-5 py-4 font-medium text-foreground">{t("功能")}</th>
                   <th className="px-5 py-4 font-medium text-foreground">Basic</th>
                   <th className="px-5 py-4 font-medium text-foreground">Studio</th>
                   <th className="px-5 py-4 font-medium text-foreground">Collectors</th>
@@ -258,10 +261,10 @@ export default function MembershipPage() {
               <tbody>
                 {comparisonRows.map(([feature, basic, studio, collectors]) => (
                   <tr key={feature} className="border-b last:border-b-0">
-                    <td className="px-5 py-4 font-medium text-foreground">{feature}</td>
-                    <td className="px-5 py-4 text-muted-foreground">{basic}</td>
-                    <td className="px-5 py-4 text-muted-foreground">{studio}</td>
-                    <td className="px-5 py-4 text-foreground">{collectors}</td>
+                    <td className="px-5 py-4 font-medium text-foreground">{t(feature)}</td>
+                    <td className="px-5 py-4 text-muted-foreground">{t(basic)}</td>
+                    <td className="px-5 py-4 text-muted-foreground">{t(studio)}</td>
+                    <td className="px-5 py-4 text-foreground">{t(collectors)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -271,28 +274,28 @@ export default function MembershipPage() {
 
         <section className="grid gap-5 border-t border-border py-14 lg:grid-cols-[0.9fr_1.1fr]">
           <div>
-            <h2 className="text-3xl font-heading font-medium text-foreground">从灵感到下单</h2>
+            <h2 className="text-3xl font-heading font-medium text-foreground">{t("从灵感到下单")}</h2>
             <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">
-              从灵感浏览到方案确认，每一步都可以逐步推进；先免费试做基础方案，再按需要解锁 AI、设计服务和高级系列。
+              {t("从灵感浏览到方案确认，每一步都可以逐步推进；先免费试做基础方案，再按需要解锁 AI、设计服务和高级系列。")}
             </p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             {["浏览灵感案例", "免费体验基础定制", "解锁 AI / 个性化服务", "确认材质尺寸与价格", "下单打印生产", "配送到家"].map((step, index) => (
               <div key={step} className="rounded-lg border bg-card p-4">
                 <p className="text-sm font-heading font-medium text-brand">{String(index + 1).padStart(2, "0")}</p>
-                <p className="mt-2 font-medium text-foreground">{step}</p>
+                <p className="mt-2 font-medium text-foreground">{t(step)}</p>
               </div>
             ))}
           </div>
         </section>
 
         <section className="border-t border-border pt-14">
-          <h2 className="text-3xl font-heading font-medium text-foreground">FAQ</h2>
+          <h2 className="text-3xl font-heading font-medium text-foreground">{t("常见问题")}</h2>
           <div className="mt-6 grid gap-4 md:grid-cols-2">
             {faqs.map((faq) => (
               <div key={faq.q} className="rounded-lg border bg-card p-5">
-                <h3 className="font-medium text-foreground">{faq.q}</h3>
-                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{faq.a}</p>
+                <h3 className="font-medium text-foreground">{t(faq.q)}</h3>
+                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{t(faq.a)}</p>
               </div>
             ))}
           </div>
