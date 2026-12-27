@@ -7,9 +7,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Sparkles, Eye, Factory } from "@/components/icons";
 
 const features = [
-  { icon: Sparkles, title: "AI 辅助构思", desc: "描述你的鱼缸尺寸、风格和偏好，快速生成可调整的造景方向。" },
-  { icon: Eye, title: "3D 预览确认", desc: "下单前查看比例、结构和摆放效果，减少想象和实物之间的落差。" },
-  { icon: Factory, title: "专属打印制作", desc: "按你的方案进入 3D 打印流程，让造景模块真正适配你的鱼缸。" },
+  { icon: Sparkles, title: "设计助手" },
+  { icon: Eye, title: "3D 预览确认" },
+  { icon: Factory, title: "导出作品图" },
 ];
 
 function TiltCard({ children, className = "" }: { children: React.ReactNode; className?: string }) {
@@ -70,7 +70,6 @@ export function ValueProposition() {
                     <f.icon className="size-7" />
                   </div>
                   <h3 className="text-lg font-medium text-foreground mb-2">{t(f.title)}</h3>
-                  <p className="text-sm text-muted-foreground">{t(f.desc)}</p>
                 </CardContent>
               </Card>
             </TiltCard>

@@ -20,7 +20,7 @@ export function Footer() {
               <path d="M13.3876 51.1167C13.3876 51.1167 58.3363 12.9404 103.285 12.9404C168.889 12.9404 217.477 89.2931 283.08 89.2931C328.029 89.2931 372.978 51.1167 372.978 51.1167" stroke="currentColor" strokeWidth="25" strokeLinecap="round" strokeLinejoin="round" />
             </g>
           </svg>
-          <span className="text-sm text-muted-foreground">{t("Finscape · AI 辅助鱼缸造景定制")}</span>
+          <span className="text-sm text-muted-foreground">{t("Finscape · 3D 鱼缸造景")}</span>
         </div>
         <div className="flex items-center gap-6 text-sm text-muted-foreground">
           <Link href="#" className="hover:text-foreground transition-colors">{t("隐私政策")}</Link>

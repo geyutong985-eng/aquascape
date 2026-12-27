@@ -3,7 +3,9 @@
 import { LanguageSwitcher } from "@/components/layouts/language-switcher";
 import { useTranslation } from "@/lib/i18n/provider";
 
-import { useState } from "react"
+import { readDraft } from "@/lib/editor-draft"
+import Link from "next/link"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { ArrowRight, Box, Check, Ruler } from "lucide-react"
 
@@ -12,7 +14,6 @@ import { Input } from "@/components/ui/input"
 
 type TankSize = { length: number; width: number; height: number }
 
-const STORAGE_KEY = "finscape:tank-size"
 const presets: { name: string; detail: string; size: TankSize }[] = [
   { name: "桌面小缸", detail: "适合少量点缀模型", size: { length: 45, width: 25, height: 30 } },
   { name: "标准景观缸", detail: "布局空间均衡", size: { length: 60, width: 30, height: 35 } },
@@ -24,6 +25,11 @@ export default function CustomizePage() {
   const router = useRouter()
   const [tankSize, setTankSize] = useState<TankSize>(presets[1].size)
 
+  const [hasDraft, setHasDraft] = useState(false)
+  useEffect(() => {
+    queueMicrotask(() => setHasDraft(Boolean(readDraft().scene)))
+  }, [])
+
   const updateSize = (key: keyof TankSize, value: string) => {
     setTankSize((current) => ({ ...current, [key]: Number(value) }))
   }
@@ -34,9 +40,9 @@ export default function CustomizePage() {
 
   const startDesigning = () => {
     if (!isValid) return
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(tankSize))
     const params = new URLSearchParams(Object.entries(tankSize).map(([key, value]) => [key, String(value)]))
-    router.push(`/editor?${params.toString()}`)
+    if (new URLSearchParams(location.search).has("chat")) params.set("chat", "1")
+    router.push(`/editor?${params.toString()}#new`)
   }
 
   return (
@@ -46,7 +52,7 @@ export default function CustomizePage() {
         <div className="mb-9 max-w-2xl">
           <p className="text-sm font-semibold tracking-widest text-brand">FINSCAPE</p>
           <h1 className="mt-3 text-4xl font-semibold leading-tight md:text-5xl">{t("选择你的鱼缸尺寸")}</h1>
-          <p className="mt-3 text-base leading-7 text-muted-foreground">{t("尺寸会同步到 3D 编辑器，并作为模型移动、缩放和复制粘贴的边界。")}</p>
+          {hasDraft && <Link href="/editor" className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-brand">{t("继续编辑草稿")}<ArrowRight className="size-4" /></Link>}
         </div>
 
         <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_340px]">

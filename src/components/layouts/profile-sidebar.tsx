@@ -96,7 +96,7 @@ export function ProfileSidebar() {
         <nav className="flex-1 px-3 py-4">
           {navItems.map((item) => {
             const isActive = pathname === item.href ||
-              (item.href !== "/profile" && pathname.startsWith(item.href));
+              (item.href !== "/profile" && pathname?.startsWith(item.href));
             const Icon = item.icon;
 
             return (

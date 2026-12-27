@@ -5,7 +5,7 @@ import { Eye } from "@/components/icons";
 import { Footer, Header } from "@/components/layouts";
 import { Button } from "@/components/ui/button";
 import { DesignActions, DesignPreviewPanel, GalleryBackLink, MaterialSwatch, ModelCard } from "@/components/gallery";
-import { getDesignById, getMaterialInfo, publicDesigns } from "@/lib/designs";
+import { getDesignById, getMaterialInfo, hasEditorLayout, publicDesigns } from "@/lib/designs";
 
 interface GalleryDetailPageProps {
   params: Promise<{ id: string }>;
@@ -37,6 +37,8 @@ export default async function GalleryDetailPage({ params, searchParams }: Galler
       </div>
     );
   }
+
+  const editable = hasEditorLayout(design);
 
   return (
     <div className="min-h-screen bg-background">
@@ -76,14 +78,15 @@ export default async function GalleryDetailPage({ params, searchParams }: Galler
                 <div className="mt-6 border-t pt-6">
                   <p className="text-sm text-muted-foreground">{t("参考价格区间")}</p>
                   <p className="mt-1 text-3xl font-semibold text-foreground">¥{design.priceMin}–{design.priceMax}</p>
-                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                    {t("具体价格会根据鱼缸尺寸、模型缩放、打印材料、颜色工艺和最终数量重新计算。")}
-                  </p>
                 </div>
 
                 <div className="mt-auto grid gap-3 pt-6">
                   <Button asChild variant="brand" size="lg">
-                    <Link href={`/editor?template=${design.id}`}>{t("以此为基础")}</Link>
+                    {editable ? (
+                      <Link href={`/editor?template=${design.id}#new`}>{t("以此为基础")}</Link>
+                    ) : (
+                      <Link href="/customize">{t("从空缸开始设计")}</Link>
+                    )}
                   </Button>
                   <DesignActions />
                 </div>
@@ -94,17 +97,13 @@ export default async function GalleryDetailPage({ params, searchParams }: Galler
           <section className="mt-16 border-t border-border pt-10">
             <div className="mb-6 flex flex-col justify-between gap-3 md:flex-row md:items-end">
               <div>
-                <p className="text-sm font-semibold tracking-[0.18em] text-brand">{t("模板详情")}</p>
                 <h2 className="mt-2 text-2xl font-heading text-foreground md:text-3xl">{t("模板构成")}</h2>
               </div>
-              <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
-                {t("模型、材质和颜色分开查看，方便判断这个模板是否适合你的鱼缸尺寸与整体风格。")}
-              </p>
             </div>
 
             <div className="grid items-start gap-8 lg:grid-cols-[minmax(360px,1.15fr)_minmax(280px,0.85fr)_minmax(220px,0.7fr)]">
               <div>
-                <SectionHeading title={t("模型清单")} desc={t("这个设计中使用的 3D 模型组件。")} />
+                <SectionHeading title={t("模型清单")} />
                 <div className="mt-5 space-y-3">
                   {design.models.map((model) => (
                     <ModelCard key={`${model.name}-${model.material}`} model={model} />
@@ -113,7 +112,7 @@ export default async function GalleryDetailPage({ params, searchParams }: Galler
               </div>
 
               <div>
-                <SectionHeading title={t("材质说明")} desc={t("每个模型当前建议的打印材质。")} />
+                <SectionHeading title={t("材质说明")} />
                 <div className="mt-5 space-y-3">
                   {design.materials.map((material) => {
                     const info = getMaterialInfo(material);
@@ -124,7 +123,7 @@ export default async function GalleryDetailPage({ params, searchParams }: Galler
               </div>
 
               <div>
-                <SectionHeading title={t("颜色")} desc={t("当前模板使用的颜色组合。")} />
+                <SectionHeading title={t("颜色")} />
                 <div className="mt-5 space-y-3">
                   {design.colors.map((color) => (
                     <div key={color.name} className="flex items-center gap-3 rounded-lg border bg-card p-3">
@@ -146,13 +145,8 @@ export default async function GalleryDetailPage({ params, searchParams }: Galler
   );
 }
 
-function SectionHeading({ title, desc }: { title: string; desc: string }) {
-  return (
-    <div>
-      <h2 className="text-2xl font-heading text-foreground">{title}</h2>
-      <p className="mt-1 text-sm text-muted-foreground">{desc}</p>
-    </div>
-  );
+function SectionHeading({ title }: { title: string }) {
+  return <h3 className="text-2xl font-heading text-foreground">{title}</h3>;
 }
 
 function Info({ label, value, icon }: { label: string; value: string; icon?: React.ReactNode }) {

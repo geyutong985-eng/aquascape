@@ -12,6 +12,7 @@ export type CheckoutItem = {
   scaleY: number
   scaleZ: number
   modelPath?: string
+  membersOnly?: boolean
 }
 
 export type CheckoutDraft = {
@@ -41,7 +42,7 @@ export type CheckoutCustomer = {
 
 export type CheckoutOrder = CheckoutDraft & {
   orderId: string
-  status: "已提交" | "生产确认中" | "待支付"
+  status: "已提交" | "生产确认中" | "待支付" | "模拟支付"
   paymentMethod: string
   deliveryMethod: string
   customer: CheckoutCustomer

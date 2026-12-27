@@ -76,8 +76,8 @@ export function HowItWorks() {
 
             <Card className="bg-transparent border-none shadow-none mt-4">
               <CardContent className="p-0">
-                <h3 className="text-xl font-medium text-foreground mb-2">{t("打印交付")}</h3>
-                <p className="text-muted-foreground">{t("确认后进入 3D 打印制作，完成后配送到手")}</p>
+                <h3 className="text-xl font-medium text-foreground mb-2">{t("导出作品图")}</h3>
+                <p className="text-muted-foreground">{t("把当前视角保存为 PNG 图片。")}</p>
               </CardContent>
             </Card>
           </div>

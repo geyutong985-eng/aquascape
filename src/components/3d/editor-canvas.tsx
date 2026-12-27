@@ -3,6 +3,7 @@
 import { Suspense, type ElementRef, useEffect, useMemo, useRef, useState } from "react"
 import { Canvas, ThreeEvent, useThree } from "@react-three/fiber"
 import { ContactShadows, Html, OrbitControls, PerspectiveCamera, useGLTF } from "@react-three/drei"
+import { proceduralBounds } from "@/lib/model-placement"
 import * as THREE from "three"
 
 interface Material {
@@ -39,6 +40,7 @@ type ModelBounds = {
 }
 
 interface Props {
+  capture?: (image: Blob | null) => void
   tankSize: TankSize
   materials: Material[]
   selectedMaterialId: string | null
@@ -58,6 +60,7 @@ const BASE_RADIUS = 4.8
 const FLOOR_Y = 1.25
 
 const colorMap: Record<string, string> = {
+  水晶蓝: "#83CFE0",
   暖泥灰: "#9a8f82",
   木纹色: "#8D6E63",
   半透明白: "#dceff4",
@@ -117,19 +120,7 @@ function releaseEditorPointer(event: ThreeEvent<PointerEvent>) {
 function getModelBounds(material: Material): ModelBounds {
   if (material.bounds) return material.bounds
   if (material.modelPath) return { halfX: 1.6, halfZ: 1.6, height: 7 }
-  if (material.name.includes("洞") || material.name.includes("拱门") || material.name.includes("环体")) {
-    return { halfX: 5.4, halfZ: 5.4, height: 5.2 }
-  }
-  if (material.name.includes("墙") || material.name.includes("桥")) {
-    return { halfX: 5.8, halfZ: 2.4, height: 4.5 }
-  }
-  if (material.name.includes("塔") || material.name.includes("柱")) {
-    return { halfX: 3.1, halfZ: 3.1, height: 7 }
-  }
-  if (material.name.includes("枝条") || material.name.includes("珊瑚")) {
-    return { halfX: 2.8, halfZ: 2.8, height: 7.5 }
-  }
-  return { halfX: 4.2, halfZ: 4.2, height: 5.2 }
+  return proceduralBounds(material.name)
 }
 
 function getProjectedExtents(material: Material) {
@@ -355,7 +346,9 @@ function ImportedModel({
       mesh.receiveShadow = true
       mesh.material = new THREE.MeshStandardMaterial({
         color,
-        roughness: material.includes("光") ? 0.28 : 0.74,
+        transparent: material === "半透明树脂",
+        opacity: material === "半透明树脂" ? 0.72 : 1,
+        roughness: material.includes("光") || material === "半透明树脂" ? 0.28 : 0.74,
         metalness: material.includes("金") ? 0.24 : 0.05,
       })
     })
@@ -848,6 +841,7 @@ function Scene({
   onMaterialsUpdate,
   onMaterialBounds,
   transformMode,
+  capture,
   viewPreset = "perspective",
   onCameraRotationChange,
 }: Props) {
@@ -860,7 +854,25 @@ function Scene({
   }>(null)
   const [selectionDrag, setSelectionDrag] = useState<null | { startX: number; startY: number; currentX: number; currentY: number }>(null)
   const groupStartRef = useRef<null | { proxy: Material; materials: Material[] }>(null)
-  const { camera, gl, pointer, raycaster } = useThree()
+  const { camera, gl, pointer, raycaster, size } = useThree()
+  const scene = useThree(state => state.scene)
+
+  // Capture in the same render pass, before WebGL discards the drawing buffer.
+  useEffect(() => {
+    if (!capture) return
+    let active = true
+    try {
+      if (gl.getContext().isContextLost()) throw new Error("WebGL context lost")
+      gl.render(scene, camera)
+      gl.domElement.toBlob(blob => {
+        if (active) capture(blob)
+      }, "image/png")
+    } catch {
+      capture(null)
+    }
+    return () => { active = false }
+  }, [capture, gl, scene, camera])
+
   const dragPlaneRef = useRef(new THREE.Plane(new THREE.Vector3(0, 1, 0), -FLOOR_Y))
   const dragPlane = dragPlaneRef.current
   const dragPoint = useMemo(() => new THREE.Vector3(), [])
@@ -868,6 +880,13 @@ function Scene({
   const w = tankSize.width * SCENE_SCALE
   const h = tankSize.height * SCENE_SCALE
   const cameraDistance = Math.max(l, w, h) * 1.34
+  // Fit the near glass pane in the front view, even between the two editor sidebars.
+  const aspect = size.width / Math.max(1, size.height)
+  // Allow for the toolbar and suggestion panel above and below the front view.
+  const halfFov = THREE.MathUtils.degToRad(21)
+  const frontDistance = viewPreset === "front"
+    ? Math.max(cameraDistance, w / 2 + Math.max(l * 0.56 / aspect, h * 0.8) / Math.tan(halfFov))
+    : cameraDistance
   const selectedItems = materials.filter((item) => selectedMaterialIds.includes(item.id))
   const selected = materials.find((item) => item.id === selectedMaterialId)
   const groupSelection = selectedItems.length > 1 ? createGroupProxy(selectedItems) : null
@@ -891,7 +910,7 @@ function Scene({
 
   useEffect(() => {
     const positions: Record<ViewPreset, [number, number, number]> = {
-      front: [0, h * 0.45, cameraDistance],
+      front: [0, h * 0.45, frontDistance],
       back: [0, h * 0.45, -cameraDistance],
       left: [-cameraDistance, h * 0.45, 0],
       right: [cameraDistance, h * 0.45, 0],
@@ -904,7 +923,7 @@ function Scene({
     controlsRef.current?.target.set(0, h * 0.36, 0)
     controlsRef.current?.update()
     reportCameraRotation()
-  }, [camera, cameraDistance, h, viewPreset] )
+  }, [camera, cameraDistance, frontDistance, h, viewPreset] )
 
   const beginSelection = (event: ThreeEvent<PointerEvent>) => {
     const wantsSelection = transformMode === "select" || event.nativeEvent.shiftKey
@@ -1093,13 +1112,14 @@ function Scene({
         </Html>
       )}
 
-      <gridHelper args={[80, 20, 0x7fb4b8, 0xb9c8c3]} position={[0, 0.04, 0]} />
+      {!capture && <gridHelper args={[80, 20, 0x7fb4b8, 0xb9c8c3]} position={[0, 0.04, 0]} />}
       <ContactShadows position={[0, -0.02, 0]} opacity={0.32} scale={74} blur={2.6} far={22} />
     </group>
   )
 }
 
 export default function EditorCanvas({
+  capture,
   tankSize,
   materials,
   selectedMaterialId,
@@ -1126,6 +1146,7 @@ export default function EditorCanvas({
         }}
       >
         <Scene
+          capture={capture}
           tankSize={tankSize}
           materials={materials}
           selectedMaterialId={selectedMaterialId}

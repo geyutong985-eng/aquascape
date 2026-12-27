@@ -1,4 +1,4 @@
-import type { Design, DesignColor, ShowcaseItem } from "@/types";
+import type { Design, DesignColor, DesignModel, ShowcaseItem } from "@/types";
 
 export const designStyles = ["热带礁景", "暗夜海礁", "极简月景", "柔光艺术", "童趣主题", "未来几何", "自然草缸"] as const;
 
@@ -24,6 +24,12 @@ export const colorGroups = [
 ] as const satisfies DesignColor[];
 
 const c = (name: string, value: string): DesignColor => ({ name, value });
+
+// Shared with the editor catalog. A template can only reference bundled assets.
+export const parkAssets = {
+  wheel: { modelPath: "/models/interactive-toys/rotating-ferris-wheel/model.glb", membersOnly: true },
+  bubbles: { modelPath: "/models/interactive-toys/floating-bubbles/model.glb", membersOnly: true },
+} as const;
 
 export const designs: Design[] = [
   {
@@ -112,8 +118,14 @@ export const designs: Design[] = [
     height: "short",
     tankSize: { length: 50, width: 30, height: 34 },
     models: [
-      { name: "旋转摩天轮", tags: ["主题", "小缸", "可换色"], price: 156, material: "丝光PLA", color: c("象牙白", "#F2E3C2") },
-      { name: "浮动气泡群", tags: ["透明", "点缀", "水感"], price: 78, material: "半透明树脂", color: c("水晶蓝", "#83CFE0") },
+      {
+        name: "旋转摩天轮", tags: ["主题", "小缸", "可换色"], price: 156, material: "丝光PLA", color: c("象牙白", "#F2E3C2"),
+        placement: { ...parkAssets.wheel, x: 0, z: -1, scale: 2.9, rotationY: 0 },
+      },
+      {
+        name: "浮动气泡群", tags: ["透明", "点缀", "水感"], price: 78, material: "半透明树脂", color: c("水晶蓝", "#83CFE0"),
+        placement: { ...parkAssets.bubbles, x: -13.8, z: 1.8, scale: 1.35, rotationY: 0.2 },
+      },
     ],
     materials: ["丝光PLA", "半透明树脂"],
     colors: [c("象牙白", "#F2E3C2"), c("珊瑚橙", "#D86B42"), c("水晶蓝", "#83CFE0")],
@@ -221,6 +233,33 @@ export const designs: Design[] = [
 ];
 
 export const publicDesigns = designs.filter((design) => design.isPublic);
+
+type PlacedModel = DesignModel & { placement: NonNullable<DesignModel["placement"]> };
+
+export function hasEditorLayout(design: Design): design is Omit<Design, "models"> & { models: PlacedModel[] } {
+  return design.models.length > 0 && design.models.every((model) => model.placement);
+}
+
+export function getEditorTemplate(id: string) {
+  const design = publicDesigns.find((item) => item.id === id);
+  if (!design || !hasEditorLayout(design)) return null;
+
+  // Each visit gets its own instances. Order and material edits never mutate the gallery.
+  return {
+    title: design.title,
+    tankSize: { ...design.tankSize },
+    models: design.models.map((model, index) => ({
+      id: `${design.id}-${index}`,
+      name: model.name,
+      price: model.price,
+      material: model.material,
+      color: model.color.name,
+      y: 1.25,
+      scaleX: 1, scaleY: 1, scaleZ: 1,
+      ...model.placement,
+    })),
+  };
+}
 
 export const featuredDesigns = designs.filter((design) => design.isFeatured);
 

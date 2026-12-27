@@ -3,6 +3,7 @@
 import { useTranslation } from "@/lib/i18n/provider";
 
 import { useState } from "react";
+import { hasEditorLayout } from "@/lib/designs";
 import type { Design } from "@/types";
 import { DesignVisual } from "./design-visual";
 
@@ -31,8 +32,10 @@ export function DesignPreviewPanel({ design }: DesignPreviewPanelProps) {
         ))}
       </div>
       <div className="mt-4 rounded-lg border bg-card p-4">
-        <p className="text-sm font-medium text-foreground">{t("3D 预览")}</p>
-        <p className="mt-1 text-sm text-muted-foreground">{t("预留给 editor 分支合并后的 3D 模型预览。")}</p>
+        <p className="text-sm font-medium text-foreground">{hasEditorLayout(design) ? t("可编辑模板") : t("灵感参考")}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{hasEditorLayout(design)
+            ? t("可在 3D 编辑器中调整摩天轮和气泡群。鱼、水草和背景仅用于效果展示。")
+            : t("这个案例暂未开放 3D 模板，可以选好鱼缸尺寸后自由搭建。")}</p>
       </div>
     </div>
   );

@@ -40,7 +40,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = createTranslator(await getServerLocale());
   return {
     title: t("Finscape - 定制你的理想鱼缸造景"),
-    description: t("用 AI 辅助设计鱼缸造景，实时预览 3D 效果，并通过 3D 打印交付你的专属作品。"),
+    description: t("Finscape 让你按鱼缸尺寸在 3D 视图里试摆装饰，看看比例是否合适、鱼还有多少游动空间。"),
   };
 }
 

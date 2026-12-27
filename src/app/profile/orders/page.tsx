@@ -25,7 +25,7 @@ export default function OrdersPage() {
       id: order.orderId,
       title: t("订单 {id}", { id: order.orderId }),
       description: isMembershipOrder
-        ? `${t(order.membershipPlan?.name ?? "会员方案")} · ${t(order.paymentMethod)}`
+        ? `${t(order.membershipPlan?.name ?? "会员方案")} · ${t(order.membershipPlan?.billing ?? "")} · ${t(order.paymentMethod)}`
         : `${(order.items.length === 1 ? t("1 个模型") : t("{count} 个模型", { count: order.items.length }))} · ${t(order.deliveryMethod)} · ${t(order.paymentMethod)}`,
       date: new Date(order.createdAt).toLocaleDateString(locale),
       status: order.status,

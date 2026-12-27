@@ -4,6 +4,7 @@ import { useTranslation } from "@/lib/i18n/provider";
 
 import { useState } from "react";
 import Link from "next/link";
+import { hasEditorLayout } from "@/lib/designs";
 import type { Design } from "@/types";
 import { Heart, ArrowUpRight } from "@/components/icons";
 import { DesignVisual } from "./design-visual";
@@ -18,7 +19,12 @@ export function DesignCard({ design }: DesignCardProps) {
 
   return (
     <article className="group mb-4 break-inside-avoid overflow-hidden rounded-lg border bg-card transition-colors hover:border-brand/50">
-      <Link href={`/gallery/${design.id}`} className="block">
+      <Link href={`/gallery/${design.id}`} className="relative block">
+        {hasEditorLayout(design) && (
+          <span className="absolute left-3 top-3 z-10 rounded-full bg-background/95 px-3 py-1 text-xs font-semibold text-brand shadow-sm">
+            {t("可编辑模板")}
+          </span>
+        )}
         <DesignVisual
           image={design.coverImage}
           title={design.title}

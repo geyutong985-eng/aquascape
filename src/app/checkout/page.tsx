@@ -1,11 +1,12 @@
 "use client"
 
+import { useMembership, billingCycles, billingOptions, memberBenefit, demoCheckout, simulateMembership, type Billing } from "@/lib/membership"
 import { useTranslation } from "@/lib/i18n/provider";
 
 import { FormEvent, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { ArrowLeft, CheckCircle2, CreditCard, PackageCheck, ShieldCheck, Sparkles } from "lucide-react"
+import { ArrowLeft, CreditCard, PackageCheck, ShieldCheck, Sparkles } from "lucide-react"
 
 import { Header, Footer } from "@/components/layouts"
 import { Button } from "@/components/ui/button"
@@ -25,21 +26,11 @@ const paymentOptions = [
   { id: "card", name: "银行卡" },
 ]
 
-const membershipPlans = [
-  { id: "basic", name: "Basic 基础定制", desc: "免费保留当前打印订单，适合先体验基础造景。", price: 0, billing: "当前基础档", badge: "免费" },
-  { id: "studio", name: "Studio 高级个性化", desc: "解锁 AI 方案生成、材质建议和更多方案版本。", price: 69, billing: "年付", badge: "推荐升级" },
-  { id: "collectors", name: "Collectors 旗舰全能档", desc: "解锁联名系列、拓展包和设计师权益。", price: 99, billing: "年付", badge: "高阶权益" },
-]
-
 const defaultCustomer = {
   name: "",
   phone: "",
   address: "",
   note: "",
-}
-
-function findMembershipPlan(planId: string | null) {
-  return membershipPlans.find((plan) => plan.id === planId) ?? membershipPlans[0]
 }
 
 export default function CheckoutPage() {
@@ -49,36 +40,30 @@ export default function CheckoutPage() {
   const [ready, setReady] = useState(false)
   const [checkoutKind, setCheckoutKind] = useState<"editor" | "membership" | "empty">("empty")
   const [paymentMethod, setPaymentMethod] = useState(paymentOptions[0].id)
-  const [membershipPlanId, setMembershipPlanId] = useState("basic")
+  const [cycle, setCycle] = useState<Billing>("annual")
   const [customer, setCustomer] = useState(defaultCustomer)
 
   useEffect(() => {
     queueMicrotask(() => {
       const params = new URLSearchParams(window.location.search)
       const planId = params.get("plan")
-      const plan = findMembershipPlan(planId)
 
-      if (planId) {
+
+      if (planId === "member" || planId === "studio" || planId === "collectors") {
+        const monthly = params.get("billing") === "monthly"
+        setCycle(monthly ? "monthly" : "annual")
         setDraft({
           id: `membership-${Date.now()}`,
           source: "membership",
           createdAt: new Date().toISOString(),
           items: [],
-          membershipPlan: {
-            id: plan.id,
-            name: plan.name,
-            price: plan.price,
-            billing: plan.billing,
-          },
         })
         setCheckoutKind("membership")
-        setMembershipPlanId(plan.id)
       } else {
         const storedDraft = readCheckoutDraft()
         if (storedDraft?.items.length) {
           setDraft(storedDraft)
           setCheckoutKind("editor")
-          setMembershipPlanId("basic")
         } else {
           setCheckoutKind("empty")
         }
@@ -89,30 +74,28 @@ export default function CheckoutPage() {
   }, [])
 
   const selectedPayment = paymentOptions.find((option) => option.id === paymentMethod) ?? paymentOptions[0]
-  const selectedMembership = findMembershipPlan(membershipPlanId)
+  const selectedMembership = { id: "member", name: "会员", ...billingOptions[cycle] }
+  const isMember = useMembership()
+  const needsMembership = checkoutKind === "editor" && draft?.items.some(item => item.membersOnly) && !isMember
+  const simulate = checkoutKind === "membership" && demoCheckout
   const subtotal = useMemo(() => getCheckoutSubtotal(draft?.items ?? []), [draft])
   const productionFee = checkoutKind === "editor" && draft?.items.length ? Math.max(28, draft.items.length * 12) : 0
   const deliveryFee = 0
-  const membershipFee = selectedMembership.price
+  const membershipFee = checkoutKind === "membership" ? selectedMembership.price : 0
   const total = subtotal + productionFee + deliveryFee + membershipFee
   const requiresAddress = checkoutKind === "editor"
 
   const submitOrder = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!draft) return
+    if (!draft || needsMembership) return
     const orderId = createOrderId()
     saveCheckoutOrder({
       ...draft,
       source: checkoutKind === "membership" ? "membership" : "editor",
-      membershipPlan: {
-        id: selectedMembership.id,
-        name: selectedMembership.name,
-        price: selectedMembership.price,
-        billing: selectedMembership.billing,
-      },
+      membershipPlan: requiresAddress ? undefined : selectedMembership,
       orderId,
-      status: "已提交",
-      paymentMethod: selectedPayment.name,
+      status: requiresAddress ? "已提交" : simulate ? "模拟支付" : "待支付",
+      paymentMethod: simulate ? "模拟支付" : selectedPayment.name,
       deliveryMethod: requiresAddress ? "打印完成后联系确认" : "无需配送",
       customer: requiresAddress ? customer : { ...defaultCustomer, name: customer.name, phone: customer.phone },
       subtotal,
@@ -120,7 +103,8 @@ export default function CheckoutPage() {
       deliveryFee,
       total,
     })
-    clearCheckoutDraft()
+    if (requiresAddress) clearCheckoutDraft()
+    if (simulate) simulateMembership(cycle)
     router.push(`/profile/orders?created=${orderId}`)
   }
 
@@ -182,9 +166,6 @@ export default function CheckoutPage() {
                   <h1 className="text-2xl font-heading font-medium text-foreground">
                     {checkoutKind === "membership" ? t("确认会员付款") : t("确认打印订单")}
                   </h1>
-                  <p className="text-sm text-muted-foreground">
-                    {checkoutKind === "membership" ? t("会员服务不需要收货地址，只需确认联系方式与支付方式。") : t("核对收货信息、配送方式和支付方式。")}
-                  </p>
                 </div>
               </div>
 
@@ -219,57 +200,28 @@ export default function CheckoutPage() {
               )}
             </section>
 
-            {requiresAddress && (
-              <section className="rounded-lg border bg-card p-6">
-                <div className="mb-4 flex items-center gap-3">
-                  <Sparkles className="h-5 w-5 text-brand" />
-                  <h2 className="text-xl font-heading font-medium text-foreground">{t("会员方案")}</h2>
-                </div>
-                <p className="mb-4 rounded-lg bg-brand/5 px-4 py-3 text-sm text-brand">
-                  {t("升级会员可解锁 AI 方案生成、更多模型库和设计师服务；Basic 就是免费基础档。")}
-                </p>
-                <div className="grid gap-3 md:grid-cols-3">
-                  {membershipPlans.map((plan) => (
-                    <label key={plan.id} className={`relative cursor-pointer rounded-lg border p-4 transition-colors ${membershipPlanId === plan.id ? "border-brand bg-brand/5" : "border-border hover:border-brand/50"} ${plan.id === "studio" ? "shadow-sm shadow-brand/10" : ""}`}>
-                      <input className="sr-only" type="radio" name="membership" checked={membershipPlanId === plan.id} onChange={() => setMembershipPlanId(plan.id)} />
-                      <span className={`mb-3 inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${plan.id === "studio" ? "bg-brand text-white" : "bg-muted text-muted-foreground"}`}>{t(plan.badge)}</span>
-                      <span className="flex items-start justify-between gap-3">
-                        <span>
-                          <span className="block font-medium text-foreground">{t(plan.name)}</span>
-                          <span className="mt-1 block text-xs leading-5 text-muted-foreground">{t(plan.desc)}</span>
-                        </span>
-                        <span className="shrink-0 text-sm font-semibold text-foreground">{plan.price ? `¥${plan.price}` : "¥0"}</span>
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </section>
-            )}
-
             {checkoutKind === "membership" && (
               <section className="rounded-lg border bg-card p-6">
-                <div className="mb-4 flex items-center gap-3">
-                  <Sparkles className="h-5 w-5 text-brand" />
-                  <h2 className="text-xl font-heading font-medium text-foreground">{t("会员方案")}</h2>
-                </div>
-                <p className="mb-4 rounded-lg bg-brand/5 px-4 py-3 text-sm text-brand">
-                  {t("推荐 Studio 年付方案，适合需要 AI 辅助快速出方案的造景用户。")}
-                </p>
-                <div className="grid gap-3 md:grid-cols-3">
-                  {membershipPlans.map((plan) => (
-                    <label key={plan.id} className={`relative cursor-pointer rounded-lg border p-4 transition-colors ${membershipPlanId === plan.id ? "border-brand bg-brand/5" : "border-border hover:border-brand/50"} ${plan.id === "studio" ? "shadow-sm shadow-brand/10" : ""}`}>
-                      <input className="sr-only" type="radio" name="membership" checked={membershipPlanId === plan.id} onChange={() => setMembershipPlanId(plan.id)} />
-                      <span className={`mb-3 inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${plan.id === "studio" ? "bg-brand text-white" : "bg-muted text-muted-foreground"}`}>{t(plan.badge)}</span>
-                      <span className="block font-medium text-foreground">{t(plan.name)}</span>
-                      <span className="mt-1 block text-xs leading-5 text-muted-foreground">{t(plan.desc)}</span>
-                      <span className="mt-3 block text-lg font-semibold text-foreground">{plan.price ? `¥${plan.price}` : "¥0"}</span>
+                <h2 className="flex items-center gap-3 text-xl font-medium"><Sparkles className="size-5 text-brand" />{t("会员方案")}</h2>
+                <p className="my-4 text-sm text-muted-foreground">{t(memberBenefit)}</p>
+                <div className="grid grid-cols-2 gap-3">
+                  {billingCycles.map((option) => (
+                    <label key={option} className="flex cursor-pointer flex-wrap items-center gap-2 rounded-lg border p-4 has-checked:border-brand has-checked:bg-brand/5">
+                      <input type="radio" name="billing" className="accent-brand" checked={cycle === option} onChange={() => {
+                        setCycle(option)
+                        const url = new URL(window.location.href)
+                        url.searchParams.set("billing", option)
+                        window.history.replaceState(null, "", url)
+                      }} />
+                      {t(billingOptions[option].billing)}
+                      <strong className="ml-auto">¥{billingOptions[option].price}</strong>
                     </label>
                   ))}
                 </div>
               </section>
             )}
 
-            <section className="rounded-lg border bg-card p-6">
+            {!simulate && <section className="rounded-lg border bg-card p-6">
               <div className="mb-4 flex items-center gap-3">
                 <CreditCard className="h-5 w-5 text-brand" />
                 <h2 className="text-xl font-heading font-medium text-foreground">{t("支付方式")}</h2>
@@ -282,7 +234,7 @@ export default function CheckoutPage() {
                   </label>
                 ))}
               </div>
-            </section>
+            </section>}
           </form>
 
           <aside className="h-fit rounded-lg border bg-card p-6 lg:sticky lg:top-24">
@@ -327,23 +279,19 @@ export default function CheckoutPage() {
                   <div className="flex justify-between text-muted-foreground"><span>{t("打印处理")}</span><span>¥{productionFee}</span></div>
                 </>
               )}
-              <div className="flex justify-between text-muted-foreground"><span>{t("会员方案")}</span><span>{membershipFee ? `¥${membershipFee}` : t("免费")}</span></div>
+              {membershipFee > 0 && <div className="flex justify-between text-muted-foreground"><span>{t(selectedMembership.billing)}</span><span>¥{membershipFee}</span></div>}
               <div className="flex justify-between border-t border-border pt-3 text-lg font-semibold text-foreground"><span>{t("合计")}</span><span>¥{total}</span></div>
             </div>
 
-            <Button type="submit" form="checkout-form" className="mt-5 w-full">
-              {t("确认支付 ¥")}{total}
+            {needsMembership && <Link className="mt-4 block text-brand underline" href="/membership">{t("该模型需要会员解锁")}</Link>}
+            <Button disabled={needsMembership} type="submit" form="checkout-form" className="mt-5 w-full">
+              {simulate ? t("模拟支付") : t("提交订单")} ¥{total}
             </Button>
             <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
               <ShieldCheck className="h-3.5 w-3.5" />
-              {t("当前提交后进入订单确认，真实支付接口可在后续接入。")}
+              {simulate ? t("可在当前标签页试用会员权益，不会扣款。") : t("目前只能预览订单，不会扣款或发货。")}
             </p>
           </aside>
-        </div>
-
-        <div className="mt-6 flex items-center gap-2 rounded-lg border bg-card px-4 py-3 text-sm text-muted-foreground">
-          <CheckCircle2 className="h-4 w-4 text-brand" />
-          {checkoutKind === "membership" ? t("会员订单不会要求填写收货地址。") : t("打印订单会保留模型、材质、颜色和鱼缸尺寸，便于后续确认生产。")}
         </div>
       </main>
       <Footer />

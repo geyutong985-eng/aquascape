@@ -38,6 +38,14 @@ export interface DesignModel {
   material: string;
   color: DesignColor;
   modelPath?: string;
+  placement?: {
+    modelPath: string;
+    membersOnly?: boolean;
+    x: number;
+    z: number;
+    scale: number;
+    rotationY: number;
+  };
 }
 
 export interface Design {
