@@ -43,7 +43,7 @@ async function isolatedTest(browser, test) {
 }
 
 async function gallery(page) {
-  await page.goto(`/gallery/${template}`)
+  await page.goto(`/gallery/${template}`, { waitUntil: "domcontentloaded" })
   const models = ["rotating-ferris-wheel", "floating-bubbles"].map(name =>
     page.waitForResponse(response => response.url().endsWith(`/${name}/model.glb`))
   )
@@ -163,11 +163,11 @@ async function draft(page) {
   await reopened.reload({ waitUntil: "domcontentloaded" })
   await verifyRestored(reopened, saved)
 
-  await reopened.goto(`/gallery/${template}`)
+  await reopened.goto(`/gallery/${template}`, { waitUntil: "domcontentloaded" })
   await reopened.getByRole("link", { name: "以此为基础" }).click()
   await reopened.getByRole("button", { name: "继续编辑草稿" }).click()
   await verifyRestored(reopened, saved)
-  await reopened.goto(`/gallery/${template}`)
+  await reopened.goto(`/gallery/${template}`, { waitUntil: "domcontentloaded" })
   await reopened.getByRole("link", { name: "以此为基础" }).click()
   await reopened.getByRole("button", { name: "新建并替换" }).click()
   await reopened.getByRole("button", { name: /旋转摩天轮.*156/ }).click()
@@ -368,7 +368,7 @@ async function portfolio(page) {
 }
 
 async function placement(page) {
-  await page.goto(`/gallery/${template}`)
+  await page.goto(`/gallery/${template}`, { waitUntil: "domcontentloaded" })
   await page.getByRole("link", { name: "以此为基础" }).click()
   const add = page.getByRole("button", { name: "+ 添加模型", exact: true }).first()
   await add.dblclick()
