@@ -5,8 +5,8 @@ import { isIP } from "node:net"
 import { createHmac, randomBytes } from "node:crypto"
 import { localRequest, parseInput, parseQuestion, productScope, withReservation, suggest, type Gate, type Question } from "../../server/layout-ai"
 import { openLedger, reserve, quotaStatus } from "../../server/local-quota"
-import { productFacts, unknownAnswer } from "../../lib/product-faq"
-import { classify, matchQuestion } from "../../server/minimax"
+import { lookupFaq } from "../../lib/product-faq"
+import { classify, answerProduct } from "../../server/minimax"
 
 export const config = { api: { bodyParser: false } }
 
@@ -23,14 +23,10 @@ const mockGate: Gate = {
   },
 }
 
-const topics = productFacts.map(fact => fact.id + ": " + fact.en[0] + " / " + fact.zh[0])
-function answerQuestion(question: Question, gate: Gate, cookie?: string, match?: () => Promise<string | null>) {
+function answerQuestion(question: Question, gate: Gate, cookie?: string, generate?: () => Promise<string | null>) {
   return withReservation(question.ticket, cookie, gate, async () => {
-    const topic = match ? await match() : productFacts.find(f => f[question.lang][0] === question.intent)?.id ?? "unknown"
-    const fact = productFacts.find(f => f.id === topic)
-    if (!fact && topic !== "unknown") return { status: 503 }
-    // The model can select a reviewed paragraph, never supply text, URLs or editor actions.
-    return { status: 200, answer: fact?.[question.lang][1] ?? unknownAnswer[question.lang] }
+    const answer = generate ? await generate() : lookupFaq(question.intent, question.lang, question.history)
+    return answer ? { status: 200, answer } : { status: 503 }
   })
 }
 
@@ -114,7 +110,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const input = statusOnly ? null : parseInput(raw)
     const question = statusOnly || input ? null : parseQuestion(raw)
     if (!statusOnly && !input && !question) return res.status(400).end()
-    if (question && !productScope(question.intent)) return res.status(422).json({ reason: "scope" })
+    if (question && !productScope(question.intent, question.history)) return res.status(422).json({ reason: "scope" })
     if (!live && question) {
       const mock = await answerQuestion(question, mockGate)
       return res.status(mock.status).json(mock.answer ? { answer: mock.answer, source: "mock" } : { reason: "mock_limit" })
@@ -156,7 +152,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const result = question
         ? await answerQuestion(question, gate, cookie, () => {
             reason = "provider"
-            return matchQuestion(question.intent, topics, region, report, fetch, readKey)
+            return answerProduct(question, region, report, fetch, readKey)
           })
         : await suggest(input!, cookie, gate, v => {
             reason = "provider"

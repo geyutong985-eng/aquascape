@@ -1,6 +1,9 @@
 "use client"
 
-import { useMembership, billingCycles, billingOptions, memberBenefit, demoCheckout, simulateMembership, type Billing } from "@/lib/membership"
+import {
+  billingCycles, billingLabels, canUseModel, demoCheckout, plans, simulateMembership,
+  useMembershipPlan, type Billing, type PaidPlan,
+} from "@/lib/membership"
 import { useTranslation } from "@/lib/i18n/provider";
 
 import { FormEvent, useEffect, useMemo, useState } from "react"
@@ -40,16 +43,18 @@ export default function CheckoutPage() {
   const [ready, setReady] = useState(false)
   const [checkoutKind, setCheckoutKind] = useState<"editor" | "membership" | "empty">("empty")
   const [paymentMethod, setPaymentMethod] = useState(paymentOptions[0].id)
+  const [planId, setPlanId] = useState<PaidPlan>("studio")
   const [cycle, setCycle] = useState<Billing>("annual")
+  const [storageError, setStorageError] = useState(false)
   const [customer, setCustomer] = useState(defaultCustomer)
 
   useEffect(() => {
     queueMicrotask(() => {
       const params = new URLSearchParams(window.location.search)
-      const planId = params.get("plan")
-
-
-      if (planId === "member" || planId === "studio" || planId === "collectors") {
+      const requested = params.get("plan")
+      if (requested === "member" || requested === "studio" || requested === "collectors") {
+        // The original single-plan checkout used Studio pricing.
+        setPlanId(requested === "member" ? "studio" : requested)
         const monthly = params.get("billing") === "monthly"
         setCycle(monthly ? "monthly" : "annual")
         setDraft({
@@ -60,7 +65,7 @@ export default function CheckoutPage() {
         })
         setCheckoutKind("membership")
       } else {
-        const storedDraft = readCheckoutDraft()
+        const storedDraft = requested === null ? readCheckoutDraft() : null
         if (storedDraft?.items.length) {
           setDraft(storedDraft)
           setCheckoutKind("editor")
@@ -74,9 +79,10 @@ export default function CheckoutPage() {
   }, [])
 
   const selectedPayment = paymentOptions.find((option) => option.id === paymentMethod) ?? paymentOptions[0]
-  const selectedMembership = { id: "member", name: "会员", ...billingOptions[cycle] }
-  const isMember = useMembership()
-  const needsMembership = checkoutKind === "editor" && draft?.items.some(item => item.membersOnly) && !isMember
+  const plan = plans[planId]
+  const selectedMembership = { id: planId, name: plan.name, billing: billingLabels[cycle], price: plan[cycle] }
+  const activePlan = useMembershipPlan()
+  const needsMembership = checkoutKind === "editor" && draft?.items.some(item => !canUseModel(activePlan, item))
   const simulate = checkoutKind === "membership" && demoCheckout
   const subtotal = useMemo(() => getCheckoutSubtotal(draft?.items ?? []), [draft])
   const productionFee = checkoutKind === "editor" && draft?.items.length ? Math.max(28, draft.items.length * 12) : 0
@@ -88,6 +94,14 @@ export default function CheckoutPage() {
   const submitOrder = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!draft || needsMembership) return
+    if (simulate) {
+      try {
+        simulateMembership(planId, cycle)
+      } catch {
+        setStorageError(true)
+        return
+      }
+    }
     const orderId = createOrderId()
     saveCheckoutOrder({
       ...draft,
@@ -104,7 +118,6 @@ export default function CheckoutPage() {
       total,
     })
     if (requiresAddress) clearCheckoutDraft()
-    if (simulate) simulateMembership(cycle)
     router.push(`/profile/orders?created=${orderId}`)
   }
 
@@ -202,8 +215,8 @@ export default function CheckoutPage() {
 
             {checkoutKind === "membership" && (
               <section className="rounded-lg border bg-card p-6">
-                <h2 className="flex items-center gap-3 text-xl font-medium"><Sparkles className="size-5 text-brand" />{t("会员方案")}</h2>
-                <p className="my-4 text-sm text-muted-foreground">{t(memberBenefit)}</p>
+                <h2 className="flex items-center gap-3 text-xl font-medium"><Sparkles className="size-5 text-brand" />{plan.name} · {t(plan.title)}</h2>
+                <p className="my-4 text-sm text-muted-foreground">{t(plan.features[0])} · {t(plan.features[1])}</p>
                 <div className="grid grid-cols-2 gap-3">
                   {billingCycles.map((option) => (
                     <label key={option} className="flex cursor-pointer flex-wrap items-center gap-2 rounded-lg border p-4 has-checked:border-brand has-checked:bg-brand/5">
@@ -213,8 +226,8 @@ export default function CheckoutPage() {
                         url.searchParams.set("billing", option)
                         window.history.replaceState(null, "", url)
                       }} />
-                      {t(billingOptions[option].billing)}
-                      <strong className="ml-auto">¥{billingOptions[option].price}</strong>
+                      {t(billingLabels[option])}
+                      <strong className="ml-auto">¥{plan[option]}</strong>
                     </label>
                   ))}
                 </div>
@@ -283,7 +296,14 @@ export default function CheckoutPage() {
               <div className="flex justify-between border-t border-border pt-3 text-lg font-semibold text-foreground"><span>{t("合计")}</span><span>¥{total}</span></div>
             </div>
 
-            {needsMembership && <Link className="mt-4 block text-brand underline" href="/membership">{t("该模型需要会员解锁")}</Link>}
+            {needsMembership && (
+              <Link className="mt-4 block text-brand underline" href="/membership">
+                {t(draft.items.some(item => !canUseModel("studio", item))
+                  ? "此模型需要 Collectors 方案"
+                  : "此模型需要 Studio 或 Collectors 方案")}
+              </Link>
+            )}
+            {storageError && <p role="alert" className="mt-4 text-sm text-destructive">{t("当前浏览器无法保存会员状态")}</p>}
             <Button disabled={needsMembership} type="submit" form="checkout-form" className="mt-5 w-full">
               {simulate ? t("模拟支付") : t("提交订单")} ¥{total}
             </Button>

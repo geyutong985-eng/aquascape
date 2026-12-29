@@ -1,14 +1,13 @@
-import { Header, Footer } from "@/components/layouts"
+import { Header } from "@/components/layouts"
 import { ProductQuestions } from "@/components/features/product-questions"
 
 export default function AskAI() {
   return (
-    <div className="flex min-h-svh flex-col bg-background">
+    <div className="flex h-dvh min-h-0 flex-col bg-background">
       <Header />
-      <main className="flex-1 pt-20">
+      <main className="flex min-h-0 flex-1 flex-col pt-[72px]">
         <ProductQuestions />
       </main>
-      <Footer />
     </div>
   )
 }

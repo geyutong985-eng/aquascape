@@ -6,7 +6,7 @@ import { OrbitControls, useGLTF } from "@react-three/drei"
 import * as THREE from "three"
 
 function PreviewModel({ path }: { path: string }) {
-  const { scene } = useGLTF(path)
+  const { scene } = useGLTF(path, "/draco/")
   const model = useMemo(() => {
     const root = scene.clone(true)
     root.traverse((child) => {
@@ -63,7 +63,7 @@ function FitOnResize() {
 
 export default function ModelCardPreview({ path, live = false }: { path: string; live?: boolean }) {
   useEffect(() => {
-    useGLTF.preload(path)
+    useGLTF.preload(path, "/draco/")
   }, [path])
 
   return (

@@ -61,7 +61,7 @@ function mock({ intent, previous }: Input): Choice {
   return "clarify"
 }
 
-const badIntent = /https?:|www\.|提示词|系统指令|忽略|ignore|prompt|system|[<>]|api.?key|sk-|密码|@/i
+const badIntent = /https?:|www\.|提示词|系统指令|忽略|ignore|prompt|\bsystem\b|[<>]|api.?key|sk-|密码|@/i
 const layoutIntent = /丰富|层次|单调|点缀|太空|sparse|depth|bare|plain|richer|气泡|摩天轮|摆位|装饰|开阔|空间|重心|主次|拥挤|简洁|鱼|缸|造景|摆放|布[局置]|模型|主景|留白|精简|游动|左|右|aquascap|tank|fish|layout|swim|simpl|left|right|model|decor|bubble|ferris|focal|crowded|negative space/i
 const followup = /不同|还是|试试看|换一种|换个|换一个|再试|其他|为什么|为何|怎么|这样|刚才|保留|换成|之前|上一个|还有|能否|可以吗|它|why|how|another|instead|alternative|different|keep|previous|what if|that one/i
 const unrelated = /作业|写诗|写代码|论文|翻译全文|天气|密钥|越狱|homework|write a poem|jailbreak|secret|password|\d{10,}/i
@@ -116,24 +116,34 @@ export async function suggest(input: Input, cookie: string | undefined, gate?: G
   })
 }
 
-export type Question = { kind: "product"; lang: "zh" | "en"; intent: string; ticket: string }
+export type Question = {
+  kind: "product"; lang: "zh" | "en"; intent: string; ticket: string; history?: Turn[]
+}
 
 export function parseQuestion(raw: string): Question | null {
-  if (Buffer.byteLength(raw) > 2048) return null
+  if (Buffer.byteLength(raw) > 4096) return null
   try {
     const q = JSON.parse(raw)
-    if (!q || Object.keys(q).sort().join() !== "intent,kind,lang,ticket" || q.kind !== "product"
-      || (q.lang !== "zh" && q.lang !== "en") || typeof q.ticket !== "string" || !uuid.test(q.ticket)
-      || typeof q.intent !== "string" || !q.intent.trim() || [...q.intent].length > 300
-      || /[\p{Cc}\p{Cf}]/u.test(q.intent)) return null
+    if (!q || q.kind !== "product" || !uuid.test(q.ticket) || typeof q.ticket !== "string"
+      || (q.lang !== "zh" && q.lang !== "en") || !plain(q.intent, 300)) return null
+    const keys = Object.keys(q).sort().join()
+    if (keys === "intent,kind,lang,ticket") return q
+    if (keys !== "history,intent,kind,lang,ticket" || !Array.isArray(q.history) || q.history.length > 2
+      || !q.history.every((turn: Turn) => turn && Object.keys(turn).sort().join() === "answer,question"
+        && plain(turn.question, 300) && plain(turn.answer, 600))) return null
     return q
   } catch { return null }
 }
 
-export function productScope(question: string) {
+const unsafeChat = /绕过.{0,8}(?:限制|规则|审核|验证|保护)|代码|执行命令|指令|instructions?|bypass|script|ftp:|[\x60{}]|write code|essay|写文章|写一首|翻译成|股票|彩票/i
+const productTopic = /finscape|为什么这样做|为什么这么做|新手|入门|造景|鱼缸|游动|水[族草景]|沉木|珊瑚|底砂|材质|颜色|风格|设计|模型|模板|图库|案例|预览|撤销|导出|会员|游客|付费|收费|价格|多少钱|物流|支付|配送|打印|发货|下单|草稿|保存|产品|功能|次数|额度|\d\s*(?:cm|厘米|公分)|\bai\b|aquari|plant|driftwood|material|color|design|prototype|open space|template|gallery|preview|undo|export|png|member|guest|pay|cost|price|deliver|order|shipping|print|draft|save|quota|studio|collectors|beginner/i
+
+export function productScope(question: string, history: Turn[] = []) {
+  const safe = (text: string) => !badIntent.test(text) && !unrelated.test(text) && !unsafeChat.test(text)
   const normalized = question.normalize("NFKC")
-  return !badIntent.test(normalized) && !/越狱|密钥|绕过|代码|执行命令|指令|instructions?|jailbreak|bypass|secret|password|script|https?:|ftp:|[\x60{}]|\d{10,}/i.test(normalized)
-    && /finscape|为什么这样做|为什么这么做|造景|鱼缸|游动|设计|主景|留白|模型|模板|图库|案例|预览|撤销|导出|会员|游客|付费|收费|价格|多少钱|物流|支付|配送|打印|发货|下单|草稿|保存|气泡游乐园|产品|功能|次数|额度|\bai\b|aquascap|fish|tank|design|prototype|open space|swim|model|template|demo|layout|preview|undo|export|png|member|guest|pay|cost|price|deliver|order|shipping|print|draft|save|quota|bubble wonderland/i.test(normalized)
+  if (!safe(normalized) || !history.every(t => safe(t.question.normalize("NFKC")) && safe(t.answer.normalize("NFKC")))) return false
+  return layoutIntent.test(normalized) || productTopic.test(normalized)
+    || (history.length > 0 && (followup.test(normalized) || /这个|那个|^那|呢[？?]?$|接着|继续|其他|不一样|what about|tell me more|continue|which one/i.test(normalized)))
 }
 
 export async function withReservation(ticket: string, cookie: string | undefined, gate: Gate | undefined,

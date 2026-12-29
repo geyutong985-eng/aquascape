@@ -336,7 +336,7 @@ function ImportedModel({
   material: string
   onBounds?: (id: string, bounds: ModelBounds) => void
 }) {
-  const { scene } = useGLTF(path)
+  const { scene } = useGLTF(path, "/draco/")
   const { normalizedScene, bounds } = useMemo(() => {
     const root = scene.clone(true)
     root.traverse((child) => {

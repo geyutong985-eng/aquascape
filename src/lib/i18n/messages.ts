@@ -1,3 +1,5 @@
+import { planMessages } from "./plan-messages"
+
 // Chinese source messages are stable keys for both UI copy and existing catalog data.
 export const englishMessages: Readonly<Record<string, string>> = {
   "保存到本机": "Save locally",
@@ -1135,5 +1137,25 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "简体中文": "Simplified Chinese",
   "英语": "English",
   "常见问题": "FAQ",
-  "1 个模型": "1 model"
+  "1 个模型": "1 model",
+  "模型系列": "Model collection",
+  "发光系列": "Glow Series",
+  "{plan} 已解锁": "{plan} unlocked",
+  "需解锁 {plan} 才能下单。": "Unlock {plan} to order.",
+  "想设计什么样的鱼缸？": "What would you like to create?",
+  "说说你的鱼缸，或问我造景问题…": "Describe your tank or ask about aquascaping…",
+  "继续聊聊…": "Ask a follow-up…",
+  "和普通鱼缸有什么不同？": "How is this different from a regular tank?",
+  "60 cm 的缸怎么布置？": "How should I arrange a 60 cm tank?",
+  "新对话": "New chat",
+  "站内指南": "Built-in guide",
+  "AI 未连接": "AI offline",
+  "AI 暂不可用": "AI unavailable",
+  "正在连接…": "Connecting…",
+  "正在思考…": "Thinking…",
+  "继续设计": "Continue designing",
+  "我的问题": "My question",
+  "AI 将在 {n} 秒后可用": "AI available in {n}s",
+  "返回最新消息": "Jump to latest message",
+  ...planMessages,
 };
