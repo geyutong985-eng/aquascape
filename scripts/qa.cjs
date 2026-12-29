@@ -906,6 +906,7 @@ async function productFallback(page) {
     ["套餐可以月付或年付吗？", /Basic.*Studio.*Collectors/, "查看会员方案", "/membership"],
   ]) {
     await page.goto("/ask-ai", { waitUntil: "domcontentloaded" })
+    await chat.section.getByRole("status").filter({ hasText: "站内指南" }).waitFor()
     await chat.input.fill(question)
     await chat.send.click()
     await chat.log.getByText("站内指南", { exact: true }).waitFor()
