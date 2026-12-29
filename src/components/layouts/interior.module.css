@@ -1,0 +1,42 @@
+/* Motion is scoped to interior routes. Keep the landing page's timing intact. */
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .enter, .follow, .panel {
+    animation: arrive 460ms cubic-bezier(.18,.75,.22,1) backwards;
+  }
+  .follow { animation-delay: 70ms; }
+  .panel { animation-duration: 230ms; }
+
+  .action svg { transition: transform 220ms ease; }
+  .action:hover svg { transform: translateX(3px); }
+  .action:active { transform: scale(.985); }
+
+  @supports (interpolate-size: allow-keywords) {
+    .questions details::details-content {
+      block-size: 0;
+      overflow: hidden;
+      interpolate-size: allow-keywords;
+      transition: block-size 280ms cubic-bezier(.2,.8,.2,1), content-visibility 280ms allow-discrete;
+    }
+    .questions details[open]::details-content { block-size: auto; }
+  }
+}
+
+.questions details {
+  border-bottom: 1px solid color-mix(in oklab, var(--brand) 13%, transparent);
+  transition: background-color 240ms, border-radius 240ms;
+}
+.questions details[open] {
+  border-radius: 14px;
+  border-color: transparent;
+  background: color-mix(in oklab, var(--brand) 5%, transparent);
+}
+.questions summary::-webkit-details-marker { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .questions *, .action { transition: none; }
+}

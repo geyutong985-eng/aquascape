@@ -14,7 +14,7 @@ interface MaterialSwatchProps {
 export function MaterialSwatch({ name, desc, fit, colors = [] }: MaterialSwatchProps) {
   const { t } = useTranslation();
   return (
-    <div className="rounded-lg border bg-card p-4">
+    <div className="py-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="font-medium text-foreground">{t(name)}</h3>
@@ -26,7 +26,7 @@ export function MaterialSwatch({ name, desc, fit, colors = [] }: MaterialSwatchP
           ))}
         </div>
       </div>
-      {fit && <p className="mt-3 text-xs text-muted-foreground">{t("适合：")}{t(fit)}</p>}
+      {fit && <p className="mt-1.5 text-xs text-muted-foreground">{t("适合：")}{t(fit)}</p>}
     </div>
   );
 }

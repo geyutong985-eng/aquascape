@@ -3,7 +3,7 @@
 import { useTranslation } from "@/lib/i18n/provider";
 
 import { useState } from "react";
-import { hasEditorLayout } from "@/lib/designs";
+import Image from "next/image";
 import type { Design } from "@/types";
 import { DesignVisual } from "./design-visual";
 
@@ -16,26 +16,34 @@ export function DesignPreviewPanel({ design }: DesignPreviewPanelProps) {
   const [activeImage, setActiveImage] = useState(design.coverImage);
 
   return (
-    <div className="flex h-full flex-col">
-      <DesignVisual image={activeImage} title={design.title} colors={design.colors} className="min-h-[420px] flex-1 rounded-lg border lg:min-h-0" />
-      <div className="mt-3 grid grid-cols-3 gap-3">
-        {design.galleryImages.map((image) => (
+    <div className="min-w-0">
+      <div className="relative aspect-video overflow-hidden rounded-xl bg-muted">
+        {design.galleryImages.map(image => (
+          <div key={image} aria-hidden={activeImage !== image}
+            className={`absolute inset-0 motion-safe:transition-opacity motion-safe:duration-500 motion-safe:ease-out ${activeImage === image ? "opacity-100" : "opacity-0"}`}>
+            {/* Keep the cached thumbnail visible while the larger image loads. */}
+            <DesignVisual image={image} title={design.title} colors={design.colors} sizes="150px" className="h-full" />
+            {activeImage === image && image.startsWith("/") && (
+              <Image src={image} alt="" fill loading="eager"
+                sizes="(min-width: 1280px) 812px, (min-width: 1024px) calc(100vw - 444px), calc(100vw - 40px)"
+                className="object-cover" />
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 flex gap-3">
+        {design.galleryImages.map((image, index) => (
           <button
             key={image}
             type="button"
             onClick={() => setActiveImage(image)}
-            className={`overflow-hidden rounded-md border transition-colors ${activeImage === image ? "border-brand" : "border-border"}`}
-            aria-label={t("查看 {name} 预览", { name: t(design.title) })}
+            aria-pressed={activeImage === image}
+            className="w-1/4 max-w-28 overflow-hidden rounded-md opacity-65 ring-brand ring-offset-2 ring-offset-background transition-opacity hover:opacity-100 aria-pressed:opacity-100 aria-pressed:ring-2 motion-reduce:transition-none"
+            aria-label={`${t("查看 {name} 预览", { name: t(design.title) })} ${index + 1}`}
           >
-            <DesignVisual image={image} title={design.title} colors={design.colors} className="aspect-[4/3]" />
+            <DesignVisual image={image} title={design.title} colors={design.colors} sizes="150px" className="aspect-video" />
           </button>
         ))}
-      </div>
-      <div className="mt-4 rounded-lg border bg-card p-4">
-        <p className="text-sm font-medium text-foreground">{hasEditorLayout(design) ? t("可编辑模板") : t("灵感参考")}</p>
-        <p className="mt-1 text-sm text-muted-foreground">{hasEditorLayout(design)
-            ? t("可在 3D 编辑器中调整摩天轮和气泡群。鱼、水草和背景仅用于效果展示。")
-            : t("这个案例暂未开放 3D 模板，可以选好鱼缸尺寸后自由搭建。")}</p>
       </div>
     </div>
   );

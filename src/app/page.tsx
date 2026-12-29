@@ -1,4 +1,3 @@
-import { ProductQuestions } from "@/components/features/product-questions";
 import { Header } from "@/components/layouts/header";
 import { Footer } from "@/components/layouts/footer";
 import { Hero, HowItWorks, ShowcaseGrid, ValueProposition } from "@/components/features";
@@ -12,7 +11,6 @@ export default function Home() {
       <Header />
       <main>
         <Hero />
-        <ProductQuestions />
         <HowItWorks />
         <ShowcaseGrid items={showcases} />
         <ValueProposition />

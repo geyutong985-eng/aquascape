@@ -31,9 +31,10 @@ interface DesignVisualProps {
   title: string;
   colors?: DesignColor[];
   className?: string;
+  sizes?: string;
 }
 
-export function DesignVisual({ image, title, colors = [], className = "" }: DesignVisualProps) {
+export function DesignVisual({ image, title, colors = [], className = "", sizes }: DesignVisualProps) {
   const { t } = useTranslation();
   if (image.startsWith("/")) {
     return (
@@ -42,7 +43,7 @@ export function DesignVisual({ image, title, colors = [], className = "" }: Desi
           src={image}
           alt={t("{name} 鱼缸造景效果图", { name: t(title) })}
           fill
-          sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+          sizes={sizes ?? "(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"}
           className="object-cover"
         />
       </div>

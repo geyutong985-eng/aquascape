@@ -20,10 +20,7 @@ export function ChatLog({ turns, pending, question }: { turns: Turn[]; pending: 
 
   return (
     <div ref={log} role="log" aria-label={t("AI 对话")}
-      className="my-2 max-h-32 space-y-2 overflow-y-auto overscroll-contain break-words pr-1 text-[13px] leading-5">
-      {turns.length === 0 && !pending && (
-        <p className="text-muted-foreground">{t("试试「感觉不够丰富」或「右边多留点游动空间」。")}</p>
-      )}
+      className="empty:hidden my-2 max-h-32 space-y-2 overflow-y-auto overscroll-contain break-words pr-1 text-[13px] leading-5">
       {turns.map(({ question, answer }, index) => (
         <div key={index} className="space-y-2">
           <p className="ml-auto w-fit max-w-[88%] rounded-xl rounded-br-sm bg-brand px-3 py-1.5 text-white">{question}</p>

@@ -79,11 +79,10 @@ export function Header() {
         </Link>
 
         {/* Desktop Navigation - left aligned after logo */}
-        <div className="hidden xl:flex shrink-0 items-center gap-2 lg:gap-4 ml-2 lg:ml-6">
+        <div className="hidden md:flex shrink-0 items-center gap-2 lg:gap-4 ml-2 lg:ml-6">
           <Link href="/gallery" className={navLinkClass(isGallery)}>{t("灵感图库")}</Link>
           <Link href="/membership" className={navLinkClass(isMembership)}>{t("会员方案")}</Link>
-          <Link href="/#ask-ai" className={navLinkClass()}>{t("常见问题")}</Link>
-          <Link href="/#about" className={navLinkClass()}>{t("项目介绍")}</Link>
+          <Link href="/#about" className={navLinkClass()}>{t("关于我们")}</Link>
           <Link href="/customize" className={navLinkClass()}>{t("开始设计")}</Link>
         </div>
 
@@ -91,8 +90,8 @@ export function Header() {
         <div className="flex-1 min-w-0" />
 
         {/* Desktop Auth - Loading or Authenticated */}
-        <div className="hidden xl:flex shrink-0 items-center gap-1.5 lg:gap-3 ml-2">
-          <Link href="/editor?template=bubble-ferris-park&demo=1#new" className={authLinkClass}>{t("体验示例")}</Link>
+        <div className="hidden md:flex shrink-0 items-center gap-1.5 lg:gap-3 ml-2">
+          <Link href="/ask-ai" className={authLinkClass}>{t("问问 AI")}</Link>
 
           {!loading && (
             <>
@@ -121,7 +120,7 @@ export function Header() {
 
         {/* Mobile Menu Button */}
         <button
-          className="xl:hidden p-2 text-foreground"
+          className="md:hidden p-2 text-foreground"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           aria-label={t("切换菜单")}
         >
@@ -130,15 +129,14 @@ export function Header() {
 
         {/* Mobile Menu Dropdown */}
         {mobileMenuOpen && (
-          <div className="absolute top-full left-0 right-0 bg-background/95 backdrop-blur-sm border-b border-border/30 xl:hidden">
+          <div className="absolute top-full left-0 right-0 bg-background/95 backdrop-blur-sm border-b border-border/30 md:hidden">
             <div className="flex flex-col p-4 gap-4">
               <Link href="/gallery" className={navLinkClass(isGallery, "py-2")} onClick={() => setMobileMenuOpen(false)}>{t("灵感图库")}</Link>
               <Link href="/membership" className={navLinkClass(isMembership, "py-2")} onClick={() => setMobileMenuOpen(false)}>{t("会员方案")}</Link>
-              <Link href="/#ask-ai" className={navLinkClass(false, "py-2")} onClick={() => setMobileMenuOpen(false)}>{t("常见问题")}</Link>
-              <Link href="/#about" className="text-muted-foreground hover:text-foreground transition-colors text-base font-semibold py-2" onClick={() => setMobileMenuOpen(false)}>{t("项目介绍")}</Link>
+              <Link href="/#about" className="text-muted-foreground hover:text-foreground transition-colors text-base font-semibold py-2" onClick={() => setMobileMenuOpen(false)}>{t("关于我们")}</Link>
               <Link href="/customize" className="text-muted-foreground hover:text-foreground transition-colors text-base font-semibold py-2" onClick={() => setMobileMenuOpen(false)}>{t("开始设计")}</Link>
               <div className="border-t border-border/30 my-2" />
-              <Link href="/editor?template=bubble-ferris-park&demo=1#new" className="text-foreground transition-colors text-base font-normal bg-background/60 border border-border/80 rounded-md px-3 py-2" onClick={() => setMobileMenuOpen(false)}>{t("体验示例")}</Link>
+              <Link href="/ask-ai" className="text-foreground transition-colors text-base font-normal bg-background/60 border border-border/80 rounded-md px-3 py-2" onClick={() => setMobileMenuOpen(false)}>{t("问问 AI")}</Link>
 
               {!loading && (
                 <>

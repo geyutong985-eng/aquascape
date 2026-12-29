@@ -19,9 +19,9 @@ export function GalleryBackLink() {
           router.push("/gallery");
         }
       }}
-      className="inline-flex h-10 items-center gap-2 rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:border-brand/50 hover:text-brand"
+      className="group inline-flex h-10 items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-brand"
     >
-      <ArrowLeft className="h-4 w-4" />
+      <ArrowLeft className="size-4 motion-safe:transition-transform motion-safe:group-hover:-translate-x-1" />
       {t("返回上页")}
     </button>
   );

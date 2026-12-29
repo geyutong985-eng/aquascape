@@ -15,13 +15,14 @@ export function ModelCard({ model }: ModelCardProps) {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="rounded-lg border bg-card">
+    <div className="transition-colors has-aria-expanded:bg-brand/5 motion-reduce:transition-none">
       <button
         type="button"
+        aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="flex w-full items-center gap-3 p-4 text-left"
+        className="flex w-full items-center gap-3 px-2 py-4 text-left"
       >
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-muted">
+        <div className="flex size-7 shrink-0 items-center justify-center">
           <span className="h-6 w-6 rounded-full border border-white/70 shadow-sm" style={{ backgroundColor: model.color.value }} />
         </div>
         <div className="min-w-0 flex-1">
@@ -29,18 +30,13 @@ export function ModelCard({ model }: ModelCardProps) {
           <p className="text-sm text-muted-foreground">{t(model.material)} · {t(model.color.name)}</p>
         </div>
         <span className="text-sm font-medium">¥{model.price}</span>
-        <ArrowDown className={`h-4 w-4 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
+        <ArrowDown className={`h-4 w-4 text-muted-foreground motion-safe:transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
-      {open && (
-        <div className="border-t px-4 pb-4 pt-3">
-          <div className="flex flex-wrap gap-2">
-            {model.tags.map((tag) => (
-              <span key={tag} className="rounded-full bg-muted px-2 py-1 text-xs text-muted-foreground">{t(tag)}</span>
-            ))}
-          </div>
-          {model.modelPath && <p className="mt-3 text-xs text-muted-foreground">{t("3D 模型：")}{model.modelPath}</p>}
+      <div aria-hidden={!open} className={`grid motion-safe:transition-[grid-template-rows] motion-safe:duration-300 ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+        <div className="overflow-hidden">
+          <p className="pb-4 pl-12 text-sm text-brand">{model.tags.map(tag => t(tag)).join(" · ")}</p>
         </div>
-      )}
+      </div>
     </div>
   );
 }

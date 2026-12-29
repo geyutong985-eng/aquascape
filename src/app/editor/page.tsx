@@ -1,5 +1,6 @@
 "use client"
 
+import styles from "@/components/layouts/interior.module.css"
 import { customTank, readDraft, type AddedModel, type TankSize, type Scene } from "@/lib/editor-draft"
 import { addDepth, designIntent } from "@/lib/design-assistant"
 import { envelope, findAddPosition } from "@/lib/model-placement"
@@ -763,7 +764,7 @@ function findPastePosition(model: AddedModel, placedModels: AddedModel[], tankSi
 
 type LayoutStatus = { source?: "mock" | "minimax"; reason?: string; retry?: number; remaining?: number; total?: number }
 const layoutMessages: Record<string, string> = {
-  off: "AI 暂不可用，可以试试上方的示例。",
+  off: "AI 暂不可用，请稍后再试。",
   ledger: "暂时无法查看剩余次数，请稍后再试。",
   changed: "请重新打开建议面板。",
   session: "请重新打开编辑器后再试。",
@@ -772,12 +773,12 @@ const layoutMessages: Record<string, string> = {
   device: "今日次数已用完，北京时间 08:00 恢复。",
   site: "今日 AI 服务已达上限，北京时间 08:00 恢复。",
   budget: "AI 暂不可用，请稍后再试。",
-  scope: "仅支持调整现有造景的布局。",
+  scope: "请描述想调整的造景。",
   unsupported: "AI 无法应用此要求，请尝试调整现有模型的位置。",
   provider_limit: "AI 服务繁忙，请稍后再试。",
   provider_auth: "暂时无法连接 AI 服务，请稍后再试。",
   provider: "未能生成建议，作品未改动。",
-  mock_limit: "请稍等片刻再查看示例。",
+  mock_limit: "请稍后再试。",
 }
 function layoutMessage(code?: string) {
   return code && Object.hasOwn(layoutMessages, code) ? layoutMessages[code] : ""
@@ -871,10 +872,8 @@ function Editor({ initial, raw }: { initial: Scene; raw: Session["raw"] }) {
   const [selectedModelId, setSelectedModelId] = useState<string | null>(null)
   const [selectedModelIds, setSelectedModelIds] = useState<string[]>([])
   const params = useSearchParams()
-  const demo = params?.has("demo") ?? false
   const startChat = params?.has("chat")
-  const [open, setOpen] = useState(demo || !!startChat)
-  const [assistantOpen, setAssistantOpen] = useState(!!startChat || !demo)
+  const [open, setOpen] = useState(!!startChat)
   const [preview, setPreview] = useState<Preview | null>(null)
   const [transformMode, setTransformMode] = useState<(typeof transformModes)[number]["id"]>("translate")
   const [viewPreset, setViewPreset] = useState<ViewPresetId>(template ? "front" : "perspective")
@@ -916,7 +915,7 @@ function Editor({ initial, raw }: { initial: Scene; raw: Session["raw"] }) {
   const cooldown = access.retry ?? 0
   const blocked = live && (!!cooldown || access.reason !== "ready")
   useEffect(() => {
-    if (!open || !assistantOpen || !models.length) return
+    if (!open || !models.length) return
     let active = true
     const refresh = async () => {
       try {
@@ -937,7 +936,7 @@ function Editor({ initial, raw }: { initial: Scene; raw: Session["raw"] }) {
     void refresh()
     window.addEventListener("focus", refresh)
     return () => { active = false; window.removeEventListener("focus", refresh) }
-  }, [open, assistantOpen, models.length])
+  }, [open, models.length])
   useEffect(() => {
     if (!cooldown) return
     const timer = setTimeout(() => setAccess(current => current.reason === "cooldown"
@@ -946,7 +945,7 @@ function Editor({ initial, raw }: { initial: Scene; raw: Session["raw"] }) {
     return () => clearTimeout(timer)
   }, [cooldown])
   const busy = !!preview || !!capture || pending
-  const chatDock = open && assistantOpen && (!preview || !!preview.answer)
+  const chatDock = open && (!preview || !!preview.answer)
   const loadingModels = models.some(item => item.modelPath && !item.bounds)
   const activeGroup = styleGroups.find((group) => group.name === activeStyle) ?? styleGroups[0]
   const selectedModel = models.find((model) => model.id === selectedModelId) ?? null
@@ -1067,7 +1066,7 @@ function Editor({ initial, raw }: { initial: Scene; raw: Session["raw"] }) {
 
   const previewSuggestion = (choice: Suggestion, text = "", answer?: string, source = "站内建议") => {
     if (choice === "丰富层次") {
-      if (!answer && assistantOpen) setIntent(text === "自然有机" || text === "几何艺术" || text === "轻盈典雅" ? t(text) : text)
+      if (!answer) setIntent(text === "自然有机" || text === "几何艺术" || text === "轻盈典雅" ? t(text) : text)
       if (models.length >= 12) return showEditorNotice("仅支持最多 12 件模型库中的造景。")
       const items = addDepth(models, tankSize, styleGroups, text, activeStyle)
       if (!items) return showEditorNotice("缸底没有足够的空位，请先移动或缩小已有模型。")
@@ -1121,7 +1120,7 @@ function Editor({ initial, raw }: { initial: Scene; raw: Session["raw"] }) {
         if (localAction === "enrich") return previewSuggestion("丰富层次", question)
         const reason = layoutMessage(result.reason)
         if (reason && reason !== layoutMessage(result.quota?.reason)) setLayoutError(reason)
-        else if (!reason && result.reason !== "cooldown") setLayoutError("布局助手暂不可用，请使用示例建议。")
+        else if (!reason && result.reason !== "cooldown") setLayoutError("暂时无法生成建议，请重试。")
         return
       }
       if (result.source !== (live ? "minimax" : "mock")) throw Error()
@@ -1137,10 +1136,10 @@ function Editor({ initial, raw }: { initial: Scene; raw: Session["raw"] }) {
       }
       const choice = layoutChoices[result.action as keyof typeof layoutChoices]
       setPrevious(result.action)
-      previewSuggestion(choice, question, live ? result.answer : undefined, live ? "AI 布局建议" : "示例建议（非实时）")
-    } catch {
+      previewSuggestion(choice, question, live ? result.answer : undefined, live ? "AI 布局建议" : "站内建议")
+    } catch (error) {
       if (localAction === "enrich") return previewSuggestion("丰富层次", question)
-      setLayoutError("布局助手暂不可用，请使用示例建议。")
+      setLayoutError(error instanceof DOMException && error.name === "TimeoutError" ? "请求超时，请重试。" : "暂时无法生成建议，请重试。")
     } finally {
       inFlight.current = false
       setPending(false)
@@ -1270,7 +1269,7 @@ function Editor({ initial, raw }: { initial: Scene; raw: Session["raw"] }) {
       <div className="grid min-h-screen grid-cols-1 pt-16 lg:grid-cols-[320px_minmax(0,1fr)_300px]">
         <aside inert={busy} className="border-r border-border/70 bg-background p-4 lg:h-[calc(100vh-4rem)] lg:overflow-y-auto">
           <div className="mb-5">
-            <h1 className="mt-1 text-3xl font-semibold">{t("选择模型")}</h1>
+            <h1 className="mt-1 heading-2">{t("选择模型")}</h1>
             {isMember && <p className="mt-2 text-sm text-brand">{t("全部会员模型已解锁")}</p>}
           </div>
 
@@ -1514,7 +1513,6 @@ function Editor({ initial, raw }: { initial: Scene; raw: Session["raw"] }) {
                 onCancel={() => setPreview(null)}
                 onFollowUp={() => {
                   setPreview(null)
-                  setAssistantOpen(true)
                   requestAnimationFrame(() => inputRef.current?.select())
                 }}
                 onApply={() => {
@@ -1528,53 +1526,48 @@ function Editor({ initial, raw }: { initial: Scene; raw: Session["raw"] }) {
                 }}
               />
             ) : open ? (
-              <div className="w-full max-w-[440px] rounded-2xl border border-white/80 bg-background/95 p-3 shadow-lg backdrop-blur-md">
+              <div className={`${styles.panel} w-full max-w-[460px] rounded-2xl border border-white/80 bg-background/95 p-4 shadow-lg backdrop-blur-md`}>
                 <SuggestionOptions
                   empty={!models.length}
                   loading={loadingModels}
                   onSelect={previewSuggestion}
                   onClose={() => setOpen(false)}
-                  assistantOpen={assistantOpen}
-                  onToggleAssistant={() => setAssistantOpen(!assistantOpen)}
                 />
-                {assistantOpen && (
-                  <form className="mt-2 border-t pt-2" onSubmit={event => { event.preventDefault(); void askLayout() }}>
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <label className="font-semibold text-brand" htmlFor="layout-intent">
-                        {local ? t("站内建议") : live ? t("AI 布局建议") : t("示例建议（非实时）")}
-                      </label>
-                      {live && !cooldown && access.reason === "ready" && access.remaining !== undefined && <span className="ml-auto text-muted-foreground">{t("今日剩余 {n} 次", { n: access.remaining ?? 0 })}</span>}
-                      {turns.length > 0 && (
-                        <button type="button" className="text-muted-foreground underline-offset-2 hover:underline" onClick={() => {
-                          setTurns([])
-                          setPrevious(null)
-                          setIntent("")
-                          setLayoutError("")
-                        }}>{t("清空对话")}</button>
-                      )}
-                    </div>
-                    {live && <ChatLog turns={turns} pending={pending} question={intent} />}
-                    <div className="mt-1 flex gap-1">
-                      <input ref={inputRef} className="min-w-0 flex-1 rounded-lg border bg-white px-3 text-sm focus-visible:outline-brand" id="layout-intent"
-                        value={intent} autoComplete="off" placeholder={t(!models.length ? "想要自然风格，有点层次" : turns.length ? "继续问我怎么调整布局" : "感觉不够丰富")}
-                        onChange={e => { setLayoutError(""); setIntent([...e.target.value].slice(0, 300).join("")) }} />
-                      <Button variant="brand" disabled={blocked || loadingModels || pending || !intent.trim()}>
-                        {t(pending ? "分析中…" : local ? "预览布局" : live ? "AI 预览" : "预览示例")}
-                      </Button>
-                    </div>
-                    <div className="mt-1 flow-root text-xs leading-5 text-muted-foreground">
-                      {intent.length > 0 && <span className="float-right">{[...intent].length}/300</span>}
-                      {live && !cooldown && !layoutError && !blocked && <p>{t("每次发送使用 1 次额度，确认后才会改动草稿。")}</p>}
-                      {local && !layoutError && <p>{t("使用模型库生成预览，不消耗 AI 次数。")}</p>}
-                      {!local && cooldown > 0 && <p>{t("请在 {n} 秒后重试。", { n: cooldown })}</p>}
-                      {!local && layoutMessage(access.reason) && <p role="status">{t(layoutMessage(access.reason))}</p>}
-                      {layoutError && <p role="alert">{t(layoutError)}</p>}
-                    </div>
-                  </form>
-                )}
+                <form className="mt-3" onSubmit={event => { event.preventDefault(); void askLayout() }}>
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <label className={live ? "font-medium text-brand" : "sr-only"} htmlFor="layout-intent">
+                      {live ? t("AI 布局建议") : t("站内建议")}
+                    </label>
+                    {live && !cooldown && access.reason === "ready" && access.remaining !== undefined && <span className="ml-auto text-muted-foreground">{t("今日剩余 {n} 次", { n: access.remaining ?? 0 })}</span>}
+                    {turns.length > 0 && (
+                      <button type="button" className="text-muted-foreground underline-offset-2 hover:underline" onClick={() => {
+                        setTurns([])
+                        setPrevious(null)
+                        setIntent("")
+                        setLayoutError("")
+                      }}>{t("清空对话")}</button>
+                    )}
+                  </div>
+                  {live && <ChatLog turns={turns} pending={pending} question={intent} />}
+                  <div className="mt-2 flex gap-2">
+                    <input ref={inputRef} className="min-w-0 flex-1 rounded-lg border bg-white px-3 text-sm focus-visible:outline-brand" id="layout-intent"
+                      value={intent} autoComplete="off" placeholder={t(!models.length ? "想要自然风格，有点层次" : turns.length ? "继续问我怎么调整布局" : "感觉不够丰富")}
+                      onChange={e => { setLayoutError(""); setIntent([...e.target.value].slice(0, 300).join("")) }} />
+                    <Button variant="brand" disabled={blocked || loadingModels || pending || !intent.trim()}>
+                      {t(pending ? "分析中…" : live ? "AI 预览" : "预览布局")}
+                    </Button>
+                  </div>
+                  <div className="flow-root text-xs leading-5 text-muted-foreground [&:not(:empty)]:mt-2">
+                    {intent.length >= 240 && <span className="float-right">{[...intent].length}/300</span>}
+                    {live && !cooldown && !layoutError && !blocked && <p>{t("每条消息消耗 1 次额度。")}</p>}
+                    {!local && cooldown > 0 && <p>{t("请在 {n} 秒后重试。", { n: cooldown })}</p>}
+                    {!local && layoutMessage(access.reason) && <p role="status">{t(layoutMessage(access.reason))}</p>}
+                    {layoutError && <p role="alert">{t(layoutError)}</p>}
+                  </div>
+                </form>
               </div>
             ) : (
-              <Button variant="brand" size="sm" onClick={() => { setOpen(true); setAssistantOpen(true) }}>
+              <Button variant="brand" size="sm" onClick={() => setOpen(true)}>
                 <Sparkles />{t("设计助手")}
               </Button>
             )}

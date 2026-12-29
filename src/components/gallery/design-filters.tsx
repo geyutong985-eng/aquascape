@@ -3,7 +3,8 @@
 import { useTranslation } from "@/lib/i18n/provider";
 
 import type { Design } from "@/types";
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import { ChevronDown, SlidersHorizontal } from "lucide-react";
 
 export interface GalleryFilters {
   style: string;
@@ -20,7 +21,7 @@ interface DesignFiltersProps {
   onChange: (filters: GalleryFilters) => void;
 }
 
-const defaultFilters: GalleryFilters = {
+export const defaultFilters: GalleryFilters = {
   style: "all",
   material: "all",
   price: "all",
@@ -54,80 +55,45 @@ export function DesignFilters({ designs, filters, onChange }: DesignFiltersProps
   const styles = Array.from(new Set(designs.map((design) => design.style)));
   const materials = Array.from(new Set(designs.flatMap((design) => design.materials)));
   const tags = Array.from(new Set(designs.flatMap((design) => design.models.flatMap((model) => model.tags))));
-  const setFilter = (key: keyof GalleryFilters, value: string) => onChange({ ...filters, [key]: value });
+  const [open, setOpen] = useState(false);
+  const count = Object.values(filters).filter(value => value !== "all").length;
+  const options = (all: string, values: string[]) => [
+    { label: all, value: "all" },
+    ...values.map(value => ({ label: value, value })),
+  ];
+  const groups = [
+    ["source", "来源", sourceOptions],
+    ["style", "风格", options("全部风格", styles)],
+    ["material", "材质", options("全部材质", materials)],
+    ["tank", "鱼缸尺寸", tankOptions],
+    ["tag", "功能", options("全部功能", tags)],
+    ["price", "参考价格", priceRanges],
+  ] as const;
 
   return (
-    <aside className="space-y-7 rounded-lg border bg-card p-5 lg:sticky lg:top-24">
-      <div className="flex items-center justify-between gap-3 border-b pb-4">
-        <p className="text-sm font-semibold text-foreground">{t("筛选")}</p>
-        <Button variant="ghost" size="sm" onClick={() => onChange(defaultFilters)}>
-          {t("重置")}
-        </Button>
+    <aside aria-label={t("筛选")} className="flex flex-wrap items-center justify-between gap-2 border-y border-brand/15 py-2">
+      <button type="button" className="flex h-10 items-center gap-2 text-sm font-medium text-brand lg:hidden"
+        aria-controls="gallery-filters" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <SlidersHorizontal className="size-4" />
+        {t("筛选")}{count ? " · " + count : ""}
+        <ChevronDown className={`size-4 motion-safe:transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      <div id="gallery-filters" className={`${open ? "grid" : "hidden"} order-last w-full grid-cols-2 gap-2 pb-2 lg:order-none lg:grid lg:w-auto lg:flex-1 lg:grid-cols-6 lg:pb-0`}>
+        {groups.map(([key, title, choices]) => (
+          <label key={key} className="relative min-w-0">
+            <select aria-label={t(title)} value={filters[key]}
+              onChange={event => onChange({ ...filters, [key]: event.target.value })}
+              className={`h-10 w-full cursor-pointer appearance-none truncate rounded-lg pl-3 pr-8 text-sm hover:bg-brand/5 motion-safe:transition-colors ${filters[key] === "all" ? "bg-transparent" : "bg-brand/10 font-medium text-brand"}`}>
+              {choices.map(choice => <option key={choice.value} value={choice.value}>{t(choice.label)}</option>)}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 size-3.5 -translate-y-1/2 text-brand" />
+          </label>
+        ))}
       </div>
-
-      <FilterGroup title={t("来源")}>
-        {sourceOptions.map((option) => (
-          <FilterButton key={option.value} active={filters.source === option.value} onClick={() => setFilter("source", option.value)}>
-            {t(option.label)}
-          </FilterButton>
-        ))}
-      </FilterGroup>
-
-      <FilterGroup title={t("风格")}>
-        <FilterButton active={filters.style === "all"} onClick={() => setFilter("style", "all")}>{t("全部风格")}</FilterButton>
-        {styles.map((style) => (
-          <FilterButton key={style} active={filters.style === style} onClick={() => setFilter("style", style)}>{t(style)}</FilterButton>
-        ))}
-      </FilterGroup>
-
-      <FilterGroup title={t("材质")}>
-        <FilterButton active={filters.material === "all"} onClick={() => setFilter("material", "all")}>{t("全部材质")}</FilterButton>
-        {materials.map((material) => (
-          <FilterButton key={material} active={filters.material === material} onClick={() => setFilter("material", material)}>{t(material)}</FilterButton>
-        ))}
-      </FilterGroup>
-
-      <FilterGroup title={t("鱼缸尺寸")}>
-        {tankOptions.map((option) => (
-          <FilterButton key={option.value} active={filters.tank === option.value} onClick={() => setFilter("tank", option.value)}>
-            {t(option.label)}
-          </FilterButton>
-        ))}
-      </FilterGroup>
-
-      <FilterGroup title={t("功能")}>
-        <FilterButton active={filters.tag === "all"} onClick={() => setFilter("tag", "all")}>{t("全部功能")}</FilterButton>
-        {tags.map((tag) => (
-          <FilterButton key={tag} active={filters.tag === tag} onClick={() => setFilter("tag", tag)}>{t(tag)}</FilterButton>
-        ))}
-      </FilterGroup>
-
-      <FilterGroup title={t("参考价格")}>
-        {priceRanges.map((range) => (
-          <FilterButton key={range.value} active={filters.price === range.value} onClick={() => setFilter("price", range.value)}>{t(range.label)}</FilterButton>
-        ))}
-      </FilterGroup>
+      <button type="button" disabled={!count} onClick={() => onChange(defaultFilters)}
+        className="h-10 px-3 text-sm font-medium text-brand disabled:text-muted-foreground lg:ml-4">
+        {t("重置")}
+      </button>
     </aside>
-  );
-}
-
-function FilterGroup({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section>
-      <p className="text-sm font-medium text-foreground">{title}</p>
-      <div className="mt-3 flex flex-wrap gap-2">{children}</div>
-    </section>
-  );
-}
-
-function FilterButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${active ? "border-brand bg-brand text-white" : "border-border bg-background text-muted-foreground hover:text-foreground"}`}
-    >
-      {children}
-    </button>
   );
 }
