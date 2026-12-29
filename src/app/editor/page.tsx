@@ -1,5 +1,6 @@
 "use client"
 
+import { useAiAccess } from "@/lib/use-ai-access"
 import styles from "@/components/layouts/interior.module.css"
 import { customTank, readDraft, type AddedModel, type TankSize, type Scene } from "@/lib/editor-draft"
 import { addDepth, designIntent } from "@/lib/design-assistant"
@@ -223,10 +224,9 @@ function findPastePosition(model: AddedModel, placedModels: AddedModel[], tankSi
   return null
 }
 
-type LayoutStatus = { source?: "mock" | "minimax"; reason?: string; retry?: number; remaining?: number; total?: number }
 const layoutMessages: Record<string, string> = {
   off: "AI 暂不可用，请稍后再试。",
-  ledger: "暂时无法查看剩余次数，请稍后再试。",
+  ledger: "AI 暂不可用，请稍后再试。",
   changed: "请重新打开建议面板。",
   session: "请重新打开编辑器后再试。",
   duplicate: "已收到，请勿重复提交。",
@@ -367,43 +367,12 @@ function Editor({ initial, raw }: { initial: Scene; raw: Session["raw"] }) {
   const inFlight = useRef(false)
   const [previous, setPrevious] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
-  const [access, setAccess] = useState<LayoutStatus>({})
+  const [access, setAccess] = useAiAccess(open && models.length > 0)
   const [layoutError, setLayoutError] = useState("")
   const localAction = designIntent(intent, !models.length)
-  const local = !models.length || !access.source || (access.source === "minimax" && access.reason !== "ready" && localAction === "enrich")
-  const live = !local && access.source === "minimax"
-  const cooldown = access.retry ?? 0
-  const blocked = live && (!!cooldown || access.reason !== "ready")
-  useEffect(() => {
-    if (!open || !models.length) return
-    let active = true
-    const refresh = async () => {
-      try {
-        const response = await fetch("/api/layout", {
-          method: "POST", mode: "same-origin", redirect: "error", signal: AbortSignal.timeout(8000),
-          headers: { "Content-Type": "application/json", "X-Finscape": "layout", "X-Layout-Consent": "status" },
-          body: "{}",
-        })
-        const data = await response.json()
-        if (active) {
-          setAccess(data)
-          setLayoutError("")
-        }
-      } catch {
-        if (active) setAccess({ reason: "off" })
-      }
-    }
-    void refresh()
-    window.addEventListener("focus", refresh)
-    return () => { active = false; window.removeEventListener("focus", refresh) }
-  }, [open, models.length])
-  useEffect(() => {
-    if (!cooldown) return
-    const timer = setTimeout(() => setAccess(current => current.reason === "cooldown"
-      ? { ...current, retry: cooldown - 1, reason: cooldown === 1 ? "ready" : "cooldown" }
-      : current), 1000)
-    return () => clearTimeout(timer)
-  }, [cooldown])
+  const local = !models.length || !access?.source || (access.source === "minimax" && access.reason !== "ready" && localAction === "enrich")
+  const live = !local && access?.source === "minimax"
+  const blocked = live && access.reason !== "ready"
   const busy = !!preview || !!capture || pending
   const chatDock = open && (!preview || !!preview.answer)
   const loadingModels = models.some(item => item.modelPath && !item.bounds)
@@ -590,7 +559,7 @@ function Editor({ initial, raw }: { initial: Scene; raw: Session["raw"] }) {
         if (localAction === "enrich") return previewSuggestion("丰富层次", question)
         const reason = layoutMessage(result.reason)
         if (reason && reason !== layoutMessage(result.quota?.reason)) setLayoutError(reason)
-        else if (!reason && result.reason !== "cooldown") setLayoutError("暂时无法生成建议，请重试。")
+        else if (!reason) setLayoutError("暂时无法生成建议，请重试。")
         return
       }
       if (result.source !== (live ? "minimax" : "mock")) throw Error()
@@ -875,7 +844,6 @@ function Editor({ initial, raw }: { initial: Scene; raw: Session["raw"] }) {
                     <label className={live ? "font-medium text-brand" : "sr-only"} htmlFor="layout-intent">
                       {live ? t("AI 布局建议") : t("站内建议")}
                     </label>
-                    {live && !cooldown && access.reason === "ready" && access.remaining !== undefined && <span className="ml-auto text-muted-foreground">{t("今日剩余 {n} 次", { n: access.remaining ?? 0 })}</span>}
                     {turns.length > 0 && (
                       <button type="button" className="text-muted-foreground underline-offset-2 hover:underline" onClick={() => {
                         setTurns([])
@@ -896,9 +864,7 @@ function Editor({ initial, raw }: { initial: Scene; raw: Session["raw"] }) {
                   </div>
                   <div className="flow-root text-xs leading-5 text-muted-foreground [&:not(:empty)]:mt-2">
                     {intent.length >= 240 && <span className="float-right">{[...intent].length}/300</span>}
-                    {live && !cooldown && !layoutError && !blocked && <p>{t("每条消息消耗 1 次额度。")}</p>}
-                    {!local && cooldown > 0 && <p>{t("请在 {n} 秒后重试。", { n: cooldown })}</p>}
-                    {!local && layoutMessage(access.reason) && <p role="status">{t(layoutMessage(access.reason))}</p>}
+                    {!local && layoutMessage(access?.reason) && <p role="status">{t(layoutMessage(access?.reason))}</p>}
                     {layoutError && <p role="alert">{t(layoutError)}</p>}
                   </div>
                 </form>

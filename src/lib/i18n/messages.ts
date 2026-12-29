@@ -45,7 +45,6 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "关于造景，你想了解什么？": "What would you like to know?",
   "AI 问答暂不可用": "AI answers are currently unavailable",
   "新手怎么开始造景？": "How do I start aquascaping?",
-  "今日剩余 {n} 次": "{n} left today",
   "向 AI 提问": "Ask AI",
   "造景问答": "Aquascaping questions",
   "请只问 Finscape 的设计和使用问题，不要包含链接或个人信息。": "Ask about Finscape design or features. Leave out links and personal information.",
@@ -77,12 +76,9 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "继续追问": "Ask a follow-up",
   "清空对话": "Clear chat",
   "确认后可撤销": "You can undo this change.",
-  "每条消息消耗 1 次额度。": "One credit per message.",
   "继续问我怎么调整布局": "Ask a follow-up about the layout",
   "告诉我想突出哪个模型，或想给鱼留出多少空间。": "Which model should stand out? How much room should we leave for swimming?",
 
-  "请在 {n} 秒后重试。": "Try again in {n}s.",
-  "暂时无法查看剩余次数，请稍后再试。": "We couldn't check your remaining uses. Please try again later.",
   "请重新打开建议面板。": "Please reopen the suggestions panel.",
   "请重新打开编辑器后再试。": "Reopen the editor and try again.",
   "已收到，请勿重复提交。": "Already received. Please don't submit again.",
@@ -1155,7 +1151,6 @@ export const englishMessages: Readonly<Record<string, string>> = {
   "正在思考…": "Thinking…",
   "继续设计": "Continue designing",
   "我的问题": "My question",
-  "AI 将在 {n} 秒后可用": "AI available in {n}s",
   "返回最新消息": "Jump to latest message",
   ...planMessages,
 };

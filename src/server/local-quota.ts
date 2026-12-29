@@ -27,39 +27,26 @@ export function openLedger() {
   return new sqlite.DatabaseSync(ledgerPath, { allowExtension: false })
 }
 
-// Read-only view of the same rules used inside BEGIN IMMEDIATE. With no
-// visitor supplied, report the device-wide ceiling shared by local browsers.
-export function quotaStatus(db: DatabaseSync, region: Region, network: string, r?: Reservation) {
+// The existing budget is now a daily call ceiling, shared by chat and layout.
+// Never delete tickets at rollover. A replay must fail even across UTC days.
+export function quotaStatus(db: DatabaseSync, region: Region, ticket?: string) {
   const config = db.prepare("SELECT region, budget, enabled FROM control WHERE id=1").get()
   if (!config || config.region !== region || config.enabled !== 1 ||
     typeof config.budget !== "number" || !Number.isInteger(config.budget) ||
-    config.budget < 1 || config.budget > 10) return { reason: "off", remaining: 0, total: 0, retry: 0 }
+    config.budget < 1 || config.budget > 10) return { reason: "off" }
   const row = db.prepare(`
-    SELECT count(*) AS used, count(*) FILTER(WHERE ticket=?) AS duplicate,
-      count(*) FILTER(WHERE today) AS daily,
-      count(*) FILTER(WHERE today AND visitor=?) AS visits,
-      count(*) FILTER(WHERE today AND network=?) AS devices,
-      count(*) FILTER(WHERE today AND account=?) AS accounts,
-      max(0,coalesce(max(ts)+30-unixepoch(),0),
-        coalesce(max(ts) FILTER(WHERE visitor=? OR network=? OR account=?)+60-unixepoch(),0)) AS retry
-    FROM (SELECT *, ts >= unixepoch('now','start of day') AS today FROM calls)
-  `).get(r?.p_ticket ?? null, r?.p_visitor ?? null, network, r?.p_account ?? null,
-    r?.p_visitor ?? null, network, r?.p_account ?? null)
-  if (!row || !Object.values(row).every(Number.isSafeInteger)) throw Error()
-  const total = Math.max(0, config.budget - Number(row.used))
-  const daily = 10 - Number(row.daily)
-  const personal = 5 - Math.max(Number(row.visits), Number(row.accounts))
-  const device = 5 - Number(row.devices)
-  const remaining = Math.max(0, Math.min(total, daily, personal, device))
-  const reason = !total ? "budget" : daily <= 0 ? "site" : personal <= 0 ? "personal"
-    : device <= 0 ? "device" : row.duplicate ? "duplicate" : row.retry ? "cooldown" : "ready"
-  return { reason, remaining, total, retry: reason === "cooldown" ? Number(row.retry) : 0 }
+    SELECT count(*) AS daily, EXISTS(SELECT 1 FROM calls WHERE ticket=?) AS duplicate
+    FROM calls WHERE ts >= unixepoch('now','start of day')
+  `).get(ticket ?? null)
+  if (!row || !Number.isSafeInteger(row.daily) || !Number.isSafeInteger(row.duplicate)) throw Error()
+  const reason = Number(row.daily) >= config.budget ? "site" : row.duplicate ? "duplicate" : "ready"
+  return { reason }
 }
 
 export function reserve(db: DatabaseSync, region: Region, r: Reservation) {
   db.exec("BEGIN IMMEDIATE")
   try {
-    if (quotaStatus(db, region, r.p_network, r).reason !== "ready") return false
+    if (quotaStatus(db, region, r.p_ticket).reason !== "ready") return false
     const result = db.prepare("INSERT INTO calls (ticket,ts,visitor,network,account) VALUES (?,unixepoch(),?,?,?)")
       .run(r.p_ticket, r.p_visitor, r.p_network, r.p_account)
     if (result.changes !== 1) return false

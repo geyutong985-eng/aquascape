@@ -6,6 +6,8 @@ const productFacts = [
     en: ["How is this different from a regular aquarium?", "A regular aquarium holds your fish. Finscape is a 3D workspace for planning what goes inside it. Match the dimensions of your own tank, then see how much swimming room a rock leaves.\n\nTry moving the rock from the center to one side. You can compare the views before moving anything in the real tank."] },
   { id: "color", zh: ["颜色怎么搭？", "先把主景和底砂控制在同一色系，靠明暗拉开层次。比如浅色底砂配暖灰洞石，再用少量深绿色点在石头背后，轮廓就更清楚。"],
     en: ["What colors work together?", "Try pale sand and a warm gray rock. A small amount of deep green behind the rock will define its silhouette without competing with it."] },
+  { id: "gallery", zh: ["哪里可以看造景案例？", "在「灵感图库」里按风格挑一个喜欢的造景。想自己试摆，可以打开「气泡游乐园」，点「以此为基础」进入 3D 编辑器。"],
+    en: ["Where can I find inspiration?", "Browse the Gallery by style. To try a layout in the 3D editor, open Bubble Wonderland and choose the option to start with that design."] },
   { id: "purpose", zh: ["新手怎么开始造景？", "先量好鱼缸的长、宽、高，在「开始设计」里选好尺寸。试着把一块洞石放在左后方，前面配一块小石，右侧留给鱼游动。\n\n从正面看主景是否突出，再切到顶视图，看看鱼能不能绕过它。"],
     en: ["How do I start aquascaping?", "Measure your tank and set its dimensions in Start designing. Try one large rock at the back left with a smaller one in front. Leave the right side open for swimming.\n\nCheck the focal point from the front, then look down from above to see whether there’s room around it."] },
   { id: "design", zh: ["为什么要给鱼留白？", "试试把主景移到一侧，比较另一侧还剩多少连续的游动空间。预览帮助判断比例，不能验证鱼类适养性。"],
@@ -27,7 +29,8 @@ const productFacts = [
 ] as const
 
 const faqTopics: [string, RegExp][] = [
-  ["membership", /会员|收费|游客|付费|价格|多少钱|member|guest|pay|cost|price|studio|collectors/i],
+  ["gallery", /图库|找灵感|看造景案例|看看案例|gallery|inspiration|browse templates/i],
+  ["membership", /会员|套餐|月付|年付|收费|游客|付费|价格|多少钱|member|guest|pay|cost|price|studio|collectors/i],
   ["orders", /下单|打印|发货|配送|order|print|deliver/i],
   ["export", /导出|下载|图片|export|png|download/i],
   ["draft", /草稿|保存|恢复|draft|save|resume/i],

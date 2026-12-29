@@ -28,5 +28,5 @@ try {
     db.exec("UPDATE control SET enabled=1 WHERE id=1 AND region='cn' AND budget BETWEEN 1 AND 10")
   }
   if (command === "disable") db.exec("UPDATE control SET enabled=0 WHERE id=1")
-  console.log(db.prepare("SELECT region,enabled,budget,(SELECT count(*) FROM calls) AS attempts FROM control WHERE id=1").get())
+  console.log(db.prepare("SELECT region,enabled,budget AS daily_limit,(SELECT count(*) FROM calls WHERE ts>=unixepoch('now','start of day')) AS attempts_today FROM control WHERE id=1").get())
 } finally { db.close() }

@@ -1,4 +1,4 @@
--- Offline provisioning only. Never execute on startup. Amounts in fen or USD cents.
+-- Offline provisioning only. Never execute on startup. Budget is the maximum number of calls per UTC day.
 BEGIN IMMEDIATE;
 CREATE TABLE control (
  id INTEGER PRIMARY KEY CHECK (id=1), region TEXT CHECK(region IN ('cn','international')),

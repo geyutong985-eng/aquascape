@@ -12,6 +12,13 @@ const baseURL = `http://127.0.0.1:${port}`
 const template = "bubble-ferris-park"
 const editor = `/editor?template=${template}`
 const draftKey = "finscape:editor-draft"
+const legacyQuota = { reason: "cooldown", retry: 60, remaining: 8, total: 10 }
+const limitNotice = "今日 AI 服务已达上限，北京时间 08:00 恢复。"
+
+async function noUsageCounter(locator) {
+  assert.doesNotMatch(await locator.innerText(),
+    /今日剩余|秒后(?:可用|重试)|每条消息消耗|每次提问使用|\d+\s*次(?:可用|额度)|left today|per message|each question uses|(?:try again|available) in \d+\s*s/i)
+}
 
 async function isolatedTest(browser, test) {
   const context = await browser.newContext({
@@ -522,7 +529,7 @@ async function customDesign(page, language) {
   await page.route(baseURL + "/api/layout", route => {
     const consent = route.request().headers()["x-layout-consent"]
     if (consent === "status") {
-      return route.fulfill({ json: { source: "minimax", reason: "ready", remaining: 2, total: 7, retry: 0 } })
+      return route.fulfill({ json: { source: "minimax", reason: "ready", remaining: 2, total: 10 } })
     }
     attemptedRequests.push(consent)
     return route.abort()
@@ -616,7 +623,7 @@ async function customDesign(page, language) {
 async function guestLayout(page) {
   // Never forward requests: the server under test may be configured for metered AI.
   const { parseInput } = await import("../src/server/layout-ai.ts")
-  const ready = { reason: "ready", total: 7, remaining: 2, retry: 0 }
+  const ready = { reason: "ready", total: 10, remaining: 8, retry: 60 }
   let reply
   await page.route(baseURL + "/api/layout", route => {
     const request = route.request()
@@ -636,6 +643,7 @@ async function guestLayout(page) {
   async function ask(question, response, lang = "zh") {
     reply = response
     await input.fill(question)
+    await noUsageCounter(input.locator("xpath=ancestor::form"))
     const [submitted] = await Promise.all([
       page.waitForRequest(request => request.url() === baseURL + "/api/layout"
         && request.headers()["x-layout-consent"] === "paid-test"),
@@ -652,19 +660,13 @@ async function guestLayout(page) {
     assert.ok(payload.history.length <= 2)
     return payload.history
   }
-  const success = (action, answer) => ({ json: { source: "minimax", action, answer, quota: ready } })
+  const success = (action, answer) => ({ json: { source: "minimax", action, answer, quota: legacyQuota } })
   await openGalleryAssistant(page)
   await button("保存到本机").click()
   await button("已保存到本机").waitFor()
   const original = await readDraft(page)
   await page.getByText("AI 布局建议").waitFor()
-  await page.getByText("今日剩余 2 次").waitFor()
   await checkPublicCopy(input.locator("xpath=ancestor::form"))
-  await ask("给右边留出游动空间", {
-    status: 429, json: { reason: "cooldown", quota: { ...ready, reason: "cooldown", retry: 2 } },
-  })
-  await page.getByText(/秒后重试/).waitFor()
-  assert.ok(await preview.isDisabled())
   for (const [question, status, reason, notice] of [
     ["给右边留出游动空间", 503, "provider_limit", /AI 服务繁忙/],
     ["把主景靠左", 503, "provider_auth", /暂时无法连接 AI 服务/],
@@ -772,6 +774,7 @@ async function layoutMock(page) {
 }
 
 async function checkPublicCopy(locator, live = false) {
+  await noUsageCounter(locator)
   const copy = await locator.textContent()
   if (!live) assert.doesNotMatch(copy, /MiniMax/i)
   assert.doesNotMatch(copy, /本轮测试|共用冷却|本地模拟|每次提问使用|作品集原型|本机测试|test budget|local mock|local test|prototype|shared cooldown/i)
@@ -794,12 +797,14 @@ async function openQuestions(page, language, live = false) {
   const log = section.getByRole("log")
   const send = section.getByRole("button", { name: language === "en" ? "Send" : "发送", exact: true })
   const reset = section.getByRole("button", { name: language === "en" ? "New chat" : "新对话", exact: true })
+  const start = log.getByRole("link", { name: language === "en" ? "Start designing" : "开始设计", exact: true })
   async function ask(question, consent = "mock", status = 200) {
     await input.fill(question)
+    await noUsageCounter(section)
     const [response] = await Promise.all([
       page.waitForResponse(result => result.url() === baseURL + "/api/layout"
         && result.request().headers()["x-layout-consent"] === consent),
-      send.click(),
+      send.click({ timeout: 5000 }),
     ])
     const payload = response.request().postDataJSON()
     assert.equal(payload.kind, "product")
@@ -814,15 +819,21 @@ async function openQuestions(page, language, live = false) {
     await log.getByText(result.answer, { exact: true }).waitFor()
     return { turn: { question, answer: result.answer.replace(/\s+/g, " ") }, history: payload.history }
   }
-  return { section, input, log, send, reset, ask }
+  return { section, input, log, send, reset, ask, start }
 }
 
 async function productQuestions(page) {
+  await page.route(baseURL + "/api/layout", route =>
+    route.request().headers()["x-layout-consent"] === "status"
+      ? route.fulfill({ json: { source: "mock", retry: 60 } })
+      : mockRoute(route))
   const chat = await openQuestions(page, "zh")
   const first = await chat.ask("新手怎么开始造景？")
   assert.deepEqual(first.history, [])
   assert.match(first.turn.answer, /尺寸|长宽高/)
   assert.match(first.turn.answer, /主景|留白/)
+  assert.equal(await chat.start.getAttribute("href"), "/customize")
+  assert.ok(await chat.section.getByRole("link", { name: "继续设计" }).isVisible())
   const second = await chat.ask("这个跟一般鱼缸有什么不一样吗？")
   assert.deepEqual(second.history, [first.turn])
   assert.match(second.turn.answer, /3D/i)
@@ -831,6 +842,7 @@ async function productQuestions(page) {
   const third = await chat.ask("游客要开会员吗？")
   assert.deepEqual(third.history, [first.turn, second.turn])
   assert.match(third.turn.answer, /基础模型|免费|Basic/)
+  assert.equal(await chat.log.getByRole("link", { name: "查看会员方案" }).getAttribute("href"), "/membership")
   const fourth = await chat.ask("怎样导出作品？")
   assert.deepEqual(fourth.history, [second.turn, third.turn])
   assert.match(fourth.turn.answer, /PNG/)
@@ -840,6 +852,10 @@ async function productQuestions(page) {
   await chat.log.getByText(first.turn.answer, { exact: true }).waitFor({ state: "hidden" })
   const restarted = await chat.ask("新手怎么选模型？")
   assert.deepEqual(restarted.history, [])
+  await chat.reset.click()
+  await chat.ask("新手怎么开始造景？")
+  await chat.start.click()
+  await page.waitForURL("/customize")
   await page.setViewportSize({ width: 390, height: 844 })
   const mobile = await openQuestions(page, "en")
   const exported = await mobile.ask("What can I export?")
@@ -847,8 +863,16 @@ async function productQuestions(page) {
   assert.match(exported.turn.answer, /printable 3D files/i)
   await mobile.reset.click()
   await mobile.log.getByText(exported.turn.answer, { exact: true }).waitFor({ state: "hidden" })
+  await mobile.ask("Where can I find inspiration?")
+  assert.equal(await mobile.log.getByRole("link", { name: "Gallery" }).getAttribute("href"), "/gallery")
+  await mobile.ask("Do I need a membership?")
+  assert.equal(await mobile.log.getByRole("link", { name: "View membership plans" }).getAttribute("href"), "/membership")
+  await mobile.ask("How do I start aquascaping?")
+  assert.equal(await mobile.start.evaluate(link => link.getClientRects().length), 1, "Mobile CTA must stay on one line")
   assert.equal(await readDraft(page), null)
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await mobile.start.click()
+  await page.waitForURL("/customize")
 }
 
 async function productFallback(page) {
@@ -865,6 +889,8 @@ async function productFallback(page) {
   assert.equal(await chat.input.inputValue(), first)
   await chat.send.click()
   await chat.log.getByText(/尺寸|长宽高/).first().waitFor()
+  await chat.log.getByText("站内指南", { exact: true }).waitFor()
+  await chat.start.waitFor()
   const followup = "这个跟一般鱼缸有什么不一样吗？"
   await chat.input.fill(followup)
   await chat.input.press("Enter")
@@ -875,31 +901,113 @@ async function productFallback(page) {
   await page.getByRole("button", { name: "进入编辑器" }).click()
   assert.equal(await page.locator("#layout-intent").inputValue(), followup)
   assert.equal(await readDraft(page), null)
+  for (const [question, text, link, path] of [
+    ["哪里可以看造景案例？", /气泡游乐园/, "灵感图库", "/gallery"],
+    ["套餐可以月付或年付吗？", /Basic.*Studio.*Collectors/, "查看会员方案", "/membership"],
+  ]) {
+    await page.goto("/ask-ai", { waitUntil: "domcontentloaded" })
+    await chat.input.fill(question)
+    await chat.send.click()
+    await chat.log.getByText("站内指南", { exact: true }).waitFor()
+    await chat.log.getByText(text).waitFor()
+    await chat.log.getByRole("link", { name: link, exact: true }).click()
+    await page.waitForURL(path)
+  }
   assert.deepEqual(attempts, [])
 }
 
 async function productLive(page) {
-  const quota = { reason: "ready", total: 7, remaining: 3, retry: 0 }
   const answer = "建议从左侧一件主景开始，右侧留出连续的游动空间。"
   const requests = []
   await page.route(baseURL + "/api/layout", route => {
     const consent = route.request().headers()["x-layout-consent"]
-    if (consent === "status") return route.fulfill({ json: { ...quota, source: "minimax" } })
+    if (consent === "status") return route.fulfill({ json: { ...legacyQuota, source: "minimax" } })
     if (consent !== "paid-test") return route.abort()
     requests.push(route.request().postDataJSON())
     if (requests.length > 1) return route.abort("internetdisconnected")
-    return route.fulfill({ json: { source: "minimax", answer, quota: { ...quota, remaining: 2 } } })
+    return route.fulfill({ json: { source: "minimax", answer, quota: legacyQuota } })
   })
   const chat = await openQuestions(page, "zh", true)
-  await chat.section.getByText("今日剩余 3 次").waitFor()
-  const sent = await chat.ask("如何安排主景？", "paid-test")
+  const sent = await chat.ask("新手怎么开始造景？", "paid-test")
   assert.equal(sent.turn.answer, answer)
-  await chat.section.getByText("今日剩余 2 次").waitFor()
+  await chat.start.waitFor()
+  await noUsageCounter(chat.section)
   await chat.input.fill("怎样导出作品？")
   await chat.send.click()
   await chat.log.getByText(/PNG/).waitFor()
+  await chat.log.getByText("站内指南", { exact: true }).waitFor()
   assert.equal(requests.length, 2, "An interrupted request must not be retried")
   assert.deepEqual(requests[1].history, [sent.turn])
+}
+
+async function dailyLimit(page) {
+  const requests = []
+  // Simulate a stale ready status so that the 11th turn reaches the rejection path.
+  // All subsequent status checks (including the editor) see the shared exhausted limit.
+  await page.route(baseURL + "/api/layout", route => {
+    const consent = route.request().headers()["x-layout-consent"]
+    const exhausted = { reason: "site" }
+    if (consent === "status") {
+      const quota = requests.length > 10 ? exhausted : { reason: "ready" }
+      return route.fulfill({ json: { source: "minimax", ...quota } })
+    }
+    if (consent !== "paid-test") return route.abort()
+    requests.push(route.request().postDataJSON())
+    if (requests.length > 10)
+      return route.fulfill({ status: 429, json: { reason: "site", quota: exhausted } })
+    return route.fulfill({ json: {
+      source: "minimax", answer: `可以把主景向左移 ${requests.length} cm。`, quota: { reason: "ready" },
+    } })
+  })
+  const chat = await openQuestions(page, "zh", true)
+  for (let size = 50; size < 60; size++) {
+    const { history } = await chat.ask(`${size} cm 的缸怎么布置？`, "paid-test")
+    assert.equal(history.length, Math.min(2, size - 50))
+  }
+  const ai = chat.log.getByText("Finscape AI", { exact: true })
+  const count = await ai.count()
+  assert.ok(count > 0)
+  await chat.ask("60 cm 的缸怎么布置？", "paid-test", 429)
+  await chat.section.getByRole("status").filter({ hasText: limitNotice }).waitFor()
+  await chat.log.getByText("站内指南", { exact: true }).waitFor()
+  assert.equal(await ai.count(), count)
+  await chat.input.fill("怎样导出作品？")
+  await chat.send.click()
+  await chat.log.getByText(/PNG/).waitFor()
+  await chat.log.getByText("站内指南", { exact: true }).last().waitFor()
+  await noUsageCounter(chat.section)
+  assert.equal(requests.length, 11)
+
+  await openGalleryAssistant(page)
+  await page.getByRole("status").filter({ hasText: limitNotice }).waitFor()
+  await page.locator("#layout-intent").fill("请将主景放在左侧")
+  assert.ok(await page.getByRole("button", { name: "AI 预览", exact: true }).isDisabled())
+  await page.getByRole("button", { name: "主景靠左", exact: true }).click()
+  await page.getByRole("button", { name: "取消", exact: true }).click()
+  assert.equal(await readDraft(page), null)
+  assert.equal(requests.length, 11)
+}
+
+async function dailyReset(page) {
+  // An already-open page should refresh its access at midnight UTC (08:00 Beijing).
+  await page.clock.install({ time: new Date("2026-01-04T23:55:00Z") })
+  let available = false
+  const answer = "先放一块主石，再按比例搭配两块小石。"
+  await page.route(baseURL + "/api/layout", route => {
+    const consent = route.request().headers()["x-layout-consent"]
+    if (consent === "status")
+      return route.fulfill({ json: { source: "minimax", reason: available ? "ready" : "site" } })
+    if (consent !== "paid-test" || !available) return route.abort()
+    return route.fulfill({ json: { source: "minimax", answer, quota: { reason: "ready" } } })
+  })
+  const chat = await openQuestions(page, "zh", true)
+  const limit = chat.section.getByRole("status").filter({ hasText: limitNotice })
+  await limit.waitFor()
+  available = true
+  await page.clock.fastForward("06:00")
+  await limit.waitFor({ state: "hidden" })
+  const sent = await chat.ask("如何安排主景？", "paid-test")
+  assert.equal(sent.turn.answer, answer)
 }
 
 const tests = {
@@ -911,6 +1019,8 @@ const tests = {
   productQuestions,
   productFallback,
   productLive,
+  dailyLimit,
+  dailyReset,
   guestLayout,
   layoutMock,
   placement,

@@ -12,7 +12,7 @@ import { suggest, withReservation, parseQuestion, productScope, parseInput } fro
 
 const request = () => ({ p_ticket: randomUUID(), p_network: "loopback", p_visitor: randomUUID(), p_account: null })
 if (!isMainThread) {
-  const db = new DatabaseSync(workerData)
+  const db = new DatabaseSync(workerData, {timeout:5000})
   try { parentPort.postMessage(reserve(db,"cn",request())) }
   catch (error) {
     if (!/locked/.test(error.message)) throw error
@@ -41,7 +41,7 @@ if (!isMainThread) {
   const file = join(root,"ledger.sqlite")
   const db = new DatabaseSync(file)
   db.exec(readFileSync(new URL("./layout-ledger.sql",import.meta.url),"utf8"))
-  assert.equal(quotaStatus(db,"cn","loopback").reason,"off")
+  assert.equal(quotaStatus(db,"cn").reason,"off")
   assert.equal(reserve(db,"cn",request()),false)
   db.exec("UPDATE control SET enabled=1,region='cn',budget=10")
   assert.equal(reserve(db,"international",request()),false)
@@ -51,35 +51,29 @@ if (!isMainThread) {
     worker.once("message",resolve)
     worker.once("error",reject)
   })))
-  assert.equal(outcomes.filter(Boolean).length,1)
-  const limited=quotaStatus(db,"cn","loopback")
-  assert.equal(limited.reason,"cooldown")
-  assert.ok(limited.retry>0 && limited.retry<=60)
-  assert.equal(limited.remaining,4)
-  assert.equal(limited.total,9)
-  const age = () => db.exec("UPDATE calls SET ts=unixepoch()-120")
-  age()
-  const one = request()
-  assert.ok(reserve(db,"cn",one))
-  age()
-  assert.equal(reserve(db,"cn",one),false)
-  for(let i=0;i<3;i++){age();assert.ok(reserve(db,"cn",request()))}
-  age()
+  assert.equal(outcomes.filter(Boolean).length,10)
+  assert.equal(quotaStatus(db,"cn").reason,"site")
   assert.equal(reserve(db,"cn",request()),false)
-  assert.equal(quotaStatus(db,"cn","loopback").reason,"device")
-  db.exec("UPDATE calls SET ts=unixepoch()-86400")
-  for(let i=0;i<5;i++){
-    db.exec("UPDATE calls SET ts=ts-120")
-    assert.ok(reserve(db,"cn",request()))
-  }
-  db.exec("UPDATE calls SET ts=ts-86400")
   db.close()
   const restored = new DatabaseSync(file)
   assert.equal(reserve(restored,"cn",request()),false)
   assert.equal(restored.prepare("SELECT count(*) n FROM calls").get().n,10)
-  assert.equal(quotaStatus(restored,"cn","loopback").reason,"budget")
+  // Time travel is isolated to this temporary test database.
+  restored.exec("UPDATE calls SET ts=unixepoch('now','start of day')-1")
+  const visitor=request()
+  assert.deepEqual(quotaStatus(restored,"cn"),{reason:"ready"})
+  assert.equal(reserve(restored,"cn",visitor),true)
+  assert.equal(reserve(restored,"cn",visitor),false)
+  for(let i=1;i<10;i++) assert.ok(reserve(restored,"cn",{...visitor,p_ticket:randomUUID()}))
+  assert.equal(reserve(restored,"cn",{...visitor,p_ticket:randomUUID()}),false)
+  assert.equal(reserve(restored,"cn",{...request(),p_network:"other"}),false)
+  assert.equal(quotaStatus(restored,"cn").reason,"site")
+  assert.equal(restored.prepare("SELECT count(*) n FROM calls").get().n,20)
+  restored.exec("UPDATE calls SET ts=ts-86400")
+  assert.equal(reserve(restored,"cn",visitor),false)
+  assert.equal(reserve(restored,"cn",request()),true)
   restored.close()
-  console.log("PASS separate SQLite connections, 12 workers, replay, daily, region, restart and lifetime cap")
+  console.log("PASS SQLite concurrency, 10 back-to-back calls, 11th denied, UTC rollover, replay and restart")
 
   const input={intent:"右边多留点游动空间",ticket:randomUUID(),previous:null,
     tank:[50,30,34],scene:[[0,1,-1,9,20,5],[-13,1,2,4,9,4]]}

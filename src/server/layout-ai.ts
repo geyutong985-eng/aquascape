@@ -136,7 +136,7 @@ export function parseQuestion(raw: string): Question | null {
 }
 
 const unsafeChat = /绕过.{0,8}(?:限制|规则|审核|验证|保护)|代码|执行命令|指令|instructions?|bypass|script|ftp:|[\x60{}]|write code|essay|写文章|写一首|翻译成|股票|彩票/i
-const productTopic = /finscape|为什么这样做|为什么这么做|新手|入门|造景|鱼缸|游动|水[族草景]|沉木|珊瑚|底砂|材质|颜色|风格|设计|模型|模板|图库|案例|预览|撤销|导出|会员|游客|付费|收费|价格|多少钱|物流|支付|配送|打印|发货|下单|草稿|保存|产品|功能|次数|额度|\d\s*(?:cm|厘米|公分)|\bai\b|aquari|plant|driftwood|material|color|design|prototype|open space|template|gallery|preview|undo|export|png|member|guest|pay|cost|price|deliver|order|shipping|print|draft|save|quota|studio|collectors|beginner/i
+const productTopic = /finscape|为什么这样做|为什么这么做|新手|入门|造景|鱼缸|游动|水[族草景]|沉木|珊瑚|底砂|材质|颜色|风格|设计|模型|模板|图库|灵感|案例|预览|撤销|导出|会员|套餐|月付|年付|游客|付费|收费|价格|多少钱|物流|支付|配送|打印|发货|下单|草稿|保存|产品|功能|次数|额度|\d\s*(?:cm|厘米|公分)|\bai\b|aquari|plant|driftwood|material|color|design|prototype|open space|template|gallery|inspiration|preview|undo|export|png|member|guest|pay|cost|price|deliver|order|shipping|print|draft|save|quota|studio|collectors|beginner/i
 
 export function productScope(question: string, history: Turn[] = []) {
   const safe = (text: string) => !badIntent.test(text) && !unrelated.test(text) && !unsafeChat.test(text)

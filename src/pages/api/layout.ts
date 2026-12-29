@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next"
 import { createServerClient } from "@supabase/ssr"
 import { createClient } from "@supabase/supabase-js"
 import { isIP } from "node:net"
-import { createHmac, randomBytes } from "node:crypto"
+import { randomBytes } from "node:crypto"
 import { localRequest, parseInput, parseQuestion, productScope, withReservation, suggest, type Gate, type Question } from "../../server/layout-ai"
 import { openLedger, reserve, quotaStatus } from "../../server/local-quota"
 import { lookupFaq } from "../../lib/product-faq"
@@ -126,19 +126,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     try {
       const salt = deployed?.salt ?? db?.prepare("SELECT salt FROM control WHERE id=1 AND enabled=1").get()?.salt
       if (typeof salt !== "string") return unavailable("off")
-      const network = createHmac("sha256", salt).update("ip:loopback").digest("hex")
       let reason = "ledger"
       let charged = false
-      const status = () => db ? quotaStatus(db, region, network)
-        : reason === "site" ? { reason: "site", retry: 0 }
-        : charged ? { reason: "cooldown", retry: 60 } : { reason: "ready", retry: 0 }
+      const status = () => db ? quotaStatus(db, region) : { reason: reason === "site" ? "site" : "ready" }
       if (!input && !question) return res.json({ source: "minimax", ...status() })
       const gate: Gate = {
         salt, network: deployed?.network, verifiedAccount: () => verifiedAccount(req),
         reserve: async r => {
           if (db) {
             charged = reserve(db, region, r)
-            if (!charged) reason = quotaStatus(db, region, network, r).reason
+            if (!charged) reason = quotaStatus(db, region, r.p_ticket).reason
           } else if (deployed) {
             charged = await deployed.reserve(r) === true
             if (!charged) reason = "site"
@@ -164,7 +161,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (!result.action) {
         if (result.status === 422) reason = charged ? "unsupported" : "scope"
         if (result.status === 403) reason = "session"
-        if (quota.retry > 0) res.setHeader("Retry-After", quota.retry)
         return res.status(result.status).json({ reason, quota, charged })
       }
       return res.json({ action: result.action, answer: result.answer, source: "minimax", quota })

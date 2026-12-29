@@ -5,13 +5,13 @@ import Link from "next/link"
 import { ArrowRight, ArrowUp, SquarePen } from "lucide-react"
 import styles from "@/components/layouts/interior.module.css"
 import { useTranslation } from "@/lib/i18n/provider"
+import { useAiAccess, type Access } from "@/lib/use-ai-access"
 import { lookupFaq } from "@/lib/product-faq"
 
-type Status = { source?: "minimax" | "mock"; reason?: string; retry?: number; remaining?: number }
 type Exchange = { question: string; answer: string; source: "minimax" | "mock" | "guide" | "notice" }
 const suggestions = ["新手怎么开始造景？", "60 cm 的缸怎么布置？", "和普通鱼缸有什么不同？"]
 
-async function post(consent: "status" | "mock" | "paid-test", body = "{}") {
+async function post(consent: "mock" | "paid-test", body: string) {
   return fetch("/api/layout", {
     method: "POST", mode: "same-origin", redirect: "error", signal: AbortSignal.timeout(15000),
     headers: { "Content-Type": "application/json", "X-Finscape": "layout", "X-Layout-Consent": consent },
@@ -19,7 +19,7 @@ async function post(consent: "status" | "mock" | "paid-test", body = "{}") {
   })
 }
 
-function chatPayload(question: string, lang: string, turns: Exchange[], source: Status["source"]) {
+function chatPayload(question: string, lang: string, turns: Exchange[], source: Access["source"]) {
   // Do not forward offline messages or errors when the AI becomes available.
   const history = turns.filter(turn => turn.source === source).slice(-2)
     .map(({ question, answer }) => ({ question, answer: answer.replace(/\s+/g, " ") }))
@@ -27,6 +27,41 @@ function chatPayload(question: string, lang: string, turns: Exchange[], source: 
   const encode = () => JSON.stringify({ kind: "product", ticket, lang, intent: question, history })
   while (history.length && new TextEncoder().encode(encode()).length > 4096) history.shift()
   return encode()
+}
+
+// Only local routes can become links. Model text is rendered as plain text.
+const destinations = [
+  { label: "开始设计", href: "/customize", match: /开始(?:造景|设计|布置|定制)|造景.{0,6}(?:入门|开始)|(?:新手|入门).{0,8}(?:开始|第一步)|从哪.{0,4}开始|如何入门|(?:start|begin)(?:\s+with)?\s+(?:aqua|design|scap|my |a )|get started|where (?:do|should) i (?:start|begin)/i },
+  { label: "灵感图库", href: "/gallery", match: /图库|找灵感|看看案例|gallery|inspiration|browse templates/i },
+  { label: "查看会员方案", href: "/membership", match: /会员|套餐|月付|年付|membership|pricing plans?\b|collectors|studio/i },
+]
+
+function Answer({ turn }: { turn: Exchange }) {
+  const { t } = useTranslation()
+  const { question, answer, source } = turn
+  const destination = source === "notice" ? undefined
+    : destinations.find(item => item.match.test(question))
+      ?? destinations.find(item => answer.includes(t(item.label)))
+  const label = destination ? t(destination.label) : ""
+  const index = label ? answer.toLowerCase().indexOf(label.toLowerCase()) : -1
+  return (
+    <>
+      <p role={source === "notice" ? "alert" : undefined} className="whitespace-pre-line leading-[1.85]">
+        {destination && index >= 0 ? <>
+          {answer.slice(0, index)}
+          <Link href={destination.href} className="whitespace-nowrap font-medium text-brand underline decoration-brand/40 underline-offset-4 hover:decoration-brand">
+            {label}
+          </Link>
+          {answer.slice(index + label.length)}
+        </> : answer}
+      </p>
+      {destination && index < 0 && (
+        <Link href={destination.href} className={styles.action + " mt-2 inline-flex items-center gap-1.5 py-1 text-sm font-medium text-brand hover:underline hover:underline-offset-4"}>
+          {label}<ArrowRight aria-hidden className="size-4" />
+        </Link>
+      )}
+    </>
+  )
 }
 
 function Wave({ small = false }: { small?: boolean }) {
@@ -49,7 +84,7 @@ export function ProductQuestions() {
 }
 
 function Conversation({ lang, t }: { lang: "en" | "zh"; t: ReturnType<typeof useTranslation>["t"] }) {
-  const [access, setAccess] = useState<Status | null>(null)
+  const [access, setAccess] = useAiAccess()
   const [intent, setIntent] = useState("")
   const [turns, setTurns] = useState<Exchange[]>([])
   const [pending, setPending] = useState("")
@@ -58,34 +93,9 @@ function Conversation({ lang, t }: { lang: "en" | "zh"; t: ReturnType<typeof use
   const log = useRef<HTMLDivElement>(null)
   const active = !!pending || turns.length > 0
   const live = access?.source === "minimax"
-  const retry = live ? access.retry ?? 0 : 0
   const ready = live && access.reason === "ready"
   const idea = intent.trim() || turns.at(-1)?.question || ""
-  const canSend = !!access && !!intent.trim() && !pending && !retry
-
-  useEffect(() => {
-    let current = true
-    async function refresh() {
-      if (sending.current) return
-      try {
-        const result = await (await post("status")).json()
-        if (current && !sending.current) setAccess(result)
-      } catch {
-        if (current && !sending.current) setAccess({ reason: "off" })
-      }
-    }
-    void refresh()
-    window.addEventListener("focus", refresh)
-    return () => { current = false; window.removeEventListener("focus", refresh) }
-  }, [])
-
-  useEffect(() => {
-    if (!retry) return
-    const timer = window.setTimeout(() => {
-      setAccess(previous => previous && { ...previous, retry: retry - 1, reason: retry === 1 ? "ready" : previous.reason })
-    }, 1000)
-    return () => window.clearTimeout(timer)
-  }, [retry])
+  const canSend = !!access && !!intent.trim() && !pending
 
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight
@@ -116,7 +126,10 @@ function Conversation({ lang, t }: { lang: "en" | "zh"; t: ReturnType<typeof use
       const response = await post(ready ? "paid-test" : "mock", chatPayload(question, lang, turns, access.source))
       const result = await response.json()
       if (ready && result.quota) setAccess({ ...result.quota, source: "minimax" })
-      if (result.reason === "scope") {
+      if (response.status === 429 && result.reason === "site") {
+        setAccess({ source: "minimax", reason: "site" })
+        setTurns(previous => [...previous, { question, answer: guide(), source: "guide" }])
+      } else if (result.reason === "scope") {
         const answer = t("请只问 Finscape 的设计和使用问题，不要包含链接或个人信息。")
         setTurns(previous => [...previous, { question, answer, source: "notice" }])
       } else {
@@ -126,7 +139,7 @@ function Conversation({ lang, t }: { lang: "en" | "zh"; t: ReturnType<typeof use
     } catch {
       // Never retry a potentially billable request on behalf of the visitor.
       setTurns(previous => [...previous, { question, answer: guide(), source: "guide" }])
-      setAccess(previous => previous?.retry ? previous : { reason: "off" })
+      setAccess({ reason: "off" })
     } finally {
       sending.current = false
       setPending("")
@@ -134,8 +147,8 @@ function Conversation({ lang, t }: { lang: "en" | "zh"; t: ReturnType<typeof use
   }
 
   const status = !access ? t("正在连接…")
-    : retry ? t("AI 将在 {n} 秒后可用", { n: retry })
-    : ready ? "MiniMax" + (access.remaining == null ? "" : " · " + t("今日剩余 {n} 次", { n: access.remaining }))
+    : ready ? "MiniMax"
+    : access.reason === "site" ? t("今日 AI 服务已达上限，北京时间 08:00 恢复。")
     : t("站内指南") + " · " + t(live ? "AI 暂不可用" : "AI 未连接")
 
   return (
@@ -160,7 +173,7 @@ function Conversation({ lang, t }: { lang: "en" | "zh"; t: ReturnType<typeof use
                   <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-brand">
                     <Wave small />{turn.source === "minimax" ? "Finscape AI" : turn.source === "notice" ? "Finscape" : t("站内指南")}
                   </div>
-                  <p role={turn.source === "notice" ? "alert" : undefined} className="whitespace-pre-line leading-[1.85]">{turn.answer}</p>
+                  <Answer turn={turn} />
                 </div>
               </div>
             ))}
@@ -197,7 +210,7 @@ function Conversation({ lang, t }: { lang: "en" | "zh"; t: ReturnType<typeof use
               }
             }} />
           <div className="mt-2 flex items-center gap-3">
-            <span className="mr-auto flex items-center gap-2 pl-1 text-xs text-muted-foreground">
+            <span role="status" className="mr-auto flex items-center gap-2 pl-1 text-xs text-muted-foreground">
               <span className={ready ? "size-1.5 shrink-0 rounded-full bg-teal-600" : "size-1.5 shrink-0 rounded-full bg-brand/35"} />
               {status}
             </span>

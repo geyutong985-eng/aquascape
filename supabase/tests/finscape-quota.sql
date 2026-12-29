@@ -41,15 +41,10 @@ begin
   midnight := date_trunc('day', t at time zone 'UTC') at time zone 'UTC';
   select budget_cents into cap from finscape_private.control where enabled;
   if cap is null or cap <= 0 then return false; end if;
-  -- One permanent cent reserved per attempt, including timeouts and refusals.
-  if (select count(*) from finscape_private.reservation) >= least(cap,20)
-     or exists (select from finscape_private.reservation where ticket=p_ticket or created_at > t-interval '15 seconds')
-     or exists (select from finscape_private.reservation where created_at > t-interval '1 minute'
-                and (visitor=p_visitor or network=p_network or account_hash=p_account))
-     or (select count(*) >= 10 or count(*) filter(where visitor=p_visitor) >= 5
-           or count(*) filter(where network=p_network) >= 5
-           or count(*) filter(where account_hash=p_account) >= 5
-         from finscape_private.reservation where created_at >= midnight)
+  -- Chat and layout share one daily ceiling. Each attempted call reserves a
+  -- cent from the configured daily budget, including timeouts and refusals.
+  if exists (select from finscape_private.reservation where ticket=p_ticket)
+     or (select count(*) from finscape_private.reservation where created_at >= midnight) >= least(cap,10)
   then return false; end if;
   insert into finscape_private.reservation values(p_ticket,t,p_visitor,p_network,p_account);
   return true;
